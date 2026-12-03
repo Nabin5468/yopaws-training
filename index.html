@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>YoPaws Training</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F4A3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F4EE;--card:#fff;--ink:#1E2B24;--pine:#2F4A3E;--och:#D9A441;--sage:#8FA998;--slate:#6E8CA0;--line:#e3ddd0;--mute:#5d6b63;--btn:#2F4A3E;--btnink:#fff;--bad:#a33a2c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121915;--card:#1b2620;--ink:#ece8df;--pine:#9cc2ad;--sage:#6f9a85;--slate:#8fb0c4;--line:#2d3b33;--mute:#a3b0a8;--btn:#4d7a63;--btnink:#fff;--bad:#e08a7c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0)}
+h1,h2,h3,.brand{font-family:Fraunces,Georgia,serif;color:var(--pine);margin:0 0 .5rem}h1{font-size:1.6rem}h2{font-size:1.2rem}h3{font-size:1rem}
+#app{display:flex;min-height:100vh}
+nav{background:var(--card);border-right:1px solid var(--line);width:230px;padding:1rem;display:flex;flex-direction:column;gap:.25rem;position:sticky;top:0;height:100vh}
+nav button.n{all:unset;cursor:pointer;padding:.6rem .8rem;border-radius:10px;color:var(--ink)}
+nav button.n:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--och);outline-offset:2px}
+nav button.n.on{background:var(--btn);color:var(--btnink)}
+main{flex:1;padding:1.25rem;max-width:860px;width:100%;margin:0 auto;padding-bottom:5rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin-bottom:.9rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}.mute{color:var(--mute);font-size:.88rem}.bad{color:var(--bad)}
+button.b,label.b{background:var(--btn);color:var(--btnink);border:0;border-radius:10px;padding:.6rem 1rem;font:inherit;cursor:pointer;display:inline-block}
+button.b.o{background:var(--och);color:#1E2B24}button.b.g{background:transparent;color:var(--pine);border:1px solid var(--line)}button.b.d{background:var(--bad);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:.55rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=checkbox]{width:auto}
+label.f{display:block;margin:.6rem 0 .2rem;font-weight:600;font-size:.9rem}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sage)}
+.tag{background:var(--och);color:#1E2B24;border-radius:99px;padding:.1rem .6rem;font-size:.78rem;font-weight:600}.tag.s{background:var(--sage)}
+.trail{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.pw{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:1rem}.pw.d{background:var(--sage)}.pw.c{background:var(--och)}
+.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--sage);display:grid;place-items:center;font-size:1.5rem;flex:none}
+.th{width:72px;height:72px;object-fit:cover;border-radius:8px;margin:0 6px 6px 0;background:var(--line);cursor:zoom-in}
+.fb{border-left:4px solid var(--och);padding:.3rem .7rem;margin:.5rem 0;background:var(--bg);border-radius:0 8px 8px 0}
+.wk{display:flex;gap:6px;align-items:flex-end;height:90px}.wk div{flex:1;background:var(--slate);border-radius:4px 4px 0 0;min-height:2px}
+.tabs{display:flex;gap:.4rem;margin-bottom:.8rem}.tabs button{flex:1}
+#toast{position:fixed;left:50%;bottom:5.5rem;transform:translateX(-50%);background:var(--pine);color:#fff;padding:.6rem 1rem;border-radius:10px;display:none;z-index:9;max-width:90%}
+@media(prefers-color-scheme:dark){#toast{color:#10201a}}
+#toast.err{background:var(--bad);color:#fff}
+.login{max-width:430px;margin:2rem auto;padding:1rem}
+.notice{background:var(--card);border:1px solid var(--och);border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem}
+@media(max-width:760px){#app{display:block}nav{position:fixed;bottom:0;left:0;right:0;top:auto;width:auto;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--line);padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom,0));z-index:5}nav .brand,nav .hide{display:none}nav button.n{white-space:nowrap;padding:.5rem .7rem}main{padding-bottom:6rem}}
+</style></head><body>
+<noscript>YoPaws Training needs JavaScript to run.</noscript>
+<div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* ===== YoPaws Training: client app (talks directly to Supabase) ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfg=window.YOPAWS_CONFIG||{};
+const BUCKET='evidence';
+const STAGES=['Orientation & Bonding','Foundation Obedience','Public Access Skills','Task Training','Certification Readiness'];
+const ENVS=['Home','Park','Street','Supermarket','Public transport','Café','Other'];
+const MIME_EXT={'image/jpeg':'jpg','audio/webm':'webm','audio/mp4':'m4a','audio/mpeg':'mp3','audio/ogg':'ogg','audio/wav':'wav','audio/x-m4a':'m4a','audio/aac':'aac','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+const LIM={photos:3,voiceSec:300,videoSec:120,videoBytes:104857600};
+const PROVIDERS={google:'Google',azure:'Microsoft',apple:'Apple'};
+
+let sb=null;
+const S={session:null,me:null,profiles:{},dogs:[],goals:[],ms:[],logs:[],v:'home',sel:null,dogId:null,tab:'in',notice:'',recovery:false,err:'',urls:{},booted:false,loadedAt:0,busy:false};
+const E={photos:[],voice:null,video:null};
+let rec=null;
+
+/* ---------- small helpers ---------- */
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'err':'';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',bad?5000:2800)}
+const fail=e=>{console.error(e);toast((e&&e.message)||'Something went wrong. Please try again.',true)};
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtDate=d=>{try{return new Date(d.slice(0,10)+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}catch(e){return d}};
+const daysAgo=d=>(Date.now()-new Date(d.slice(0,10)+'T00:00:00'))/864e5;
+const nm=id=>(S.profiles[id]&&S.profiles[id].full_name)||'Unknown';
+const role=()=>S.me?S.me.role:'client';
+const isAdmin=()=>role()==='admin', isStaff=()=>role()==='coach'||role()==='admin';
+const sure=k=>{if(sure.k===k){sure.k=null;return true}sure.k=k;toast('Click again to confirm');setTimeout(()=>sure.k=null,4000);return false};
+async function fetchAll(make,maxPages=6){let out=[];for(let p=0;p<maxPages;p++){const r=await make(p*1000,p*1000+999);if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)break}return out}
+
+/* ---------- data selectors ---------- */
+const myDogs=()=>S.dogs.filter(d=>d.handler_id===S.me.id);
+const dog=()=>myDogs().find(d=>d.id===S.dogId)||myDogs()[0];
+const goalsOf=d=>S.goals.filter(g=>g.dog_id===d.id).sort((a,b)=>a.position-b.position);
+const msOf=g=>S.ms.filter(m=>m.goal_id===g.id).sort((a,b)=>a.position-b.position);
+const pct=g=>{const m=msOf(g);return m.length?Math.round(m.filter(x=>x.done).length/m.length*100):0};
+const logsOf=id=>S.logs.filter(l=>l.dog_id===id);
+const usedBytes=id=>logsOf(id).reduce((a,l)=>a+(l.log_media||[]).reduce((b,m)=>b+Number(m.size_bytes),0),0);
+const goalTitle=id=>(S.goals.find(g=>g.id===id)||{}).title||'';
+const coachOf=d=>d.coach_id?nm(d.coach_id):null;
+
+/* ---------- loading ---------- */
+async function loadAll(){
+  const uid=S.session.user.id;
+  const [me,profiles,dogs,goals,ms,logs]=await Promise.all([
+    sb.from('profiles').select('*').eq('id',uid).single(),
+    fetchAll((a,b)=>sb.from('profiles').select('id,full_name,email,role,consent_at').order('full_name').range(a,b)),
+    fetchAll((a,b)=>sb.from('dogs').select('*').order('created_at').range(a,b)),
+    fetchAll((a,b)=>sb.from('goals').select('*').order('position').range(a,b)),
+    fetchAll((a,b)=>sb.from('milestones').select('*').order('position').range(a,b)),
+    fetchAll((a,b)=>sb.from('logs').select('*, log_media(*), feedback(*)').order('log_date',{ascending:false}).order('created_at',{ascending:false}).range(a,b))]);
+  if(me.error)throw me.error;
+  S.me=me.data;S.profiles={};profiles.forEach(p=>S.profiles[p.id]=p);S.profiles[S.me.id]=S.me;
+  S.dogs=dogs;S.goals=goals;S.ms=ms;S.logs=logs;S.loadedAt=Date.now();S.err='';
+  if(!myDogs().some(d=>d.id===S.dogId))S.dogId=(myDogs()[0]||{}).id;
+}
+async function reload(){try{await loadAll();render()}catch(e){fail(e)}}
+async function boot(){
+  S.booted=true;
+  if(!S.session){S.me=null;render();return}
+  if(S.recovery){render();return}
+  try{await loadAll()}catch(e){S.err=(e&&e.message)||'Could not load your data.'}
+  render();
+}
+
+/* ---------- shared UI pieces ---------- */
+function avatar(d){return d.photo_path?`<img class="av" data-sp="${esc(d.photo_path)}" alt="${esc(d.name)}">`:`<div class="av" aria-hidden="true">🐾</div>`}
+function trail(d){return `<div class="trail" role="img" aria-label="Stage ${d.stage+1} of 5: ${esc(STAGES[d.stage])}">${STAGES.map((n,i)=>`<div class="pw ${i<d.stage?'d':i==d.stage?'c':''}" title="${esc(n)}">${i<d.stage?'✓':'🐾'}</div>`).join('<span class="mute">›</span>')}</div>`}
+function goalRow(g){const p=pct(g);return `<div style="margin:.6rem 0"><div class="row sp"><span>${esc(g.title)}</span><span class="mute">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
+function media(l){return (l.log_media||[]).map(m=>m.kind==='photo'?`<img class="th" data-sp="${esc(m.path)}" data-a="zoom" alt="Evidence photo" tabindex="0">`:m.kind==='voice'?`<div><audio controls preload="none" data-sp="${esc(m.path)}" style="width:100%;margin:.3rem 0"></audio></div>`:`<div><video controls preload="none" playsinline data-sp="${esc(m.path)}" style="max-width:100%;border-radius:8px;margin:.3rem 0"></video></div>`).join('')}
+function logCard(l,showWho,composer){
+  const d=S.dogs.find(x=>x.id===l.dog_id)||{},fbs=(l.feedback||[]).slice().sort((a,b)=>a.created_at.localeCompare(b.created_at));
+  return `<div class="card"><div class="row sp"><b>${showWho?esc(nm(d.handler_id))+' · '+esc(d.name):esc(goalTitle(l.goal_id)||'Training session')}</b><span class="mute">${esc(fmtDate(l.log_date))}</span></div>
+  <div class="mute">${showWho?esc(goalTitle(l.goal_id))+' · ':''}${esc(l.environment)} · ${l.duration_min} min</div><p style="white-space:pre-wrap">${esc(l.outcome)}</p>${media(l)}
+  ${fbs.map(f=>`<div class="fb"><b>${esc(nm(f.author_id))}</b> <span class="mute">${esc(fmtDate(f.created_at))}</span><br><span style="white-space:pre-wrap">${esc(f.body)}</span></div>`).join('')}
+  ${composer?`<label class="f" for="c${l.id}">Feedback</label><textarea id="c${l.id}" rows="2" placeholder="Write feedback…"></textarea><button class="b" style="margin-top:.4rem" data-a="fb" data-i="${l.id}">Send feedback</button>`:''}</div>`;
+}
+async function hydrate(){
+  const els=[...document.querySelectorAll('[data-sp]')];if(!els.length)return;
+  const need=[...new Set(els.map(e=>e.dataset.sp))].filter(p=>!(S.urls[p]&&S.urls[p].exp>Date.now()));
+  if(need.length){const {data,error}=await sb.storage.from(BUCKET).createSignedUrls(need,3600);if(!error&&data)data.forEach(x=>{if(x.signedUrl)S.urls[x.path]={u:x.signedUrl,exp:Date.now()+3300e3}})}
+  els.forEach(e=>{const u=S.urls[e.dataset.sp];if(u&&e.getAttribute('src')!==u.u)e.src=u.u});
+}
+function attention(d){
+  const a=[],ls=logsOf(d.id);
+  if(!d.coach_id)a.push('No coach assigned');
+  if(!ls.length)a.push('No logs yet');else if(daysAgo(ls[0].log_date)>7)a.push('No log in over 7 days');
+  const un=ls.filter(l=>!(l.feedback||[]).length).length;if(un)a.push(un+' log'+(un>1?'s':'')+' awaiting feedback');
+  if(ls.length)goalsOf(d).filter(g=>g.stage===d.stage&&pct(g)===0).forEach(g=>a.push('Stalled goal: '+g.title));
+  return a;
+}
+
+/* ---------- views ---------- */
+const V={};
+V.home=()=>{
+  const d=dog(),gs=goalsOf(d).filter(g=>g.stage===d.stage),ls=logsOf(d.id),
+  next=gs.flatMap(g=>msOf(g).map(m=>({g,m}))).find(o=>!o.m.done),
+  fbs=ls.flatMap(l=>(l.feedback||[]).map(f=>({...f,g:l.goal_id}))).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,2);
+  return `<h1>Hi ${esc((S.me.full_name||'there').split(' ')[0])}</h1>
+  ${d.coach_id?'':'<div class="notice">No coach has been assigned to you yet. Your logs are saved and your coach will see them once assigned.</div>'}
+  <div class="card row">${avatar(d)}<div><h2>${esc(d.name)}</h2><span class="mute">${esc([d.breed,d.age_text].filter(Boolean).join(' · '))}</span></div></div>
+  <div class="card"><h3>Stage ${d.stage+1}: ${esc(STAGES[d.stage])}</h3>${trail(d)}</div>
+  ${next?`<div class="card" style="border-color:var(--och)"><span class="tag">Next task</span><p><b>${esc(next.g.title)}</b>: ${esc(next.m.title)}</p><button class="b o" data-v="newlog">Log a session</button></div>`:''}
+  <div class="card"><h3>Goals in progress</h3>${gs.map(goalRow).join('')}</div>
+  <h2>Recent logs</h2>${ls.slice(0,3).map(l=>logCard(l)).join('')||'<p class="mute">No logs yet. Log your first session to get started.</p>'}
+  <h2>Coach feedback</h2>${fbs.map(f=>`<div class="card"><div class="fb"><b>${esc(nm(f.author_id))}</b> on ${esc(goalTitle(f.g)||'a session')}<br>${esc(f.body)}</div></div>`).join('')||'<p class="mute">No feedback yet.</p>'}`;
+};
+V.program=()=>{
+  const d=dog();
+  return `<h1>Training program</h1>`+STAGES.map((n,i)=>`<div class="card"><div class="row sp"><h2>${i+1}. ${esc(n)}</h2><span class="tag ${i<d.stage?'s':''}">${i<d.stage?'Complete':i==d.stage?'Current':'Upcoming'}</span></div>
+  ${goalsOf(d).filter(g=>g.stage===i).map(g=>`<div style="margin:.7rem 0"><div class="row sp"><b>${esc(g.title)}</b><span class="mute">${pct(g)}%</span></div><div class="bar"><i style="width:${pct(g)}%"></i></div>
+  ${msOf(g).map(m=>`<label style="display:flex;gap:.5rem;align-items:center;margin:.3rem 0"><input type="checkbox" data-ms="${m.id}" ${m.done?'checked':''}> ${esc(m.title)}</label>`).join('')}</div>`).join('')}</div>`).join('');
+};
+V.newlog=()=>{
+  const d=dog(),gs=goalsOf(d).filter(g=>g.stage===d.stage);
+  return `<h1>New training log</h1><div class="card">
+  <label class="f" for="fd">Date</label><input type="date" id="fd" value="${today()}" max="${today()}">
+  <label class="f" for="fm">Duration (minutes)</label><input type="number" id="fm" min="1" max="240" placeholder="e.g. 20">
+  <label class="f" for="fg">Goal / task</label><select id="fg"><option value="">General practice</option>${gs.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+  <label class="f" for="fe">Environment</label><select id="fe"><option value="">Choose…</option>${ENVS.map(e=>`<option>${e}</option>`).join('')}</select>
+  <label class="f" for="fo">Outcome and notes</label><textarea id="fo" rows="4" placeholder="What happened? What went well?"></textarea></div>
+  <div class="card"><h3>Evidence (optional)</h3><div class="mute">Up to 3 photos, 1 voice memo (max 5 min), 1 video (max 2 min / 100 MB).</div><div id="ev"></div>
+  <div class="row" style="margin-top:.6rem"><label class="b g">Add photo<input type="file" id="fp" accept="image/*" multiple hidden></label><button class="b g" id="rb" data-a="rec">● Record voice memo</button><label class="b g">Add video<input type="file" id="fv" accept="video/*" hidden></label><input type="file" id="fa" accept="audio/*" hidden></div>
+  <p class="mute" id="q"></p><div class="bar"><i id="qb"></i></div></div>
+  <button class="b" id="sv" data-a="savelog" disabled>Save log</button>`;
+};
+function evPaint(){
+  const e=$('#ev');if(!e)return;const d=dog();
+  const add=E.photos.reduce((a,p)=>a+p.blob.size,0)+(E.voice?E.voice.blob.size:0)+(E.video?E.video.blob.size:0),
+  used=(usedBytes(d.id)+add)/1048576;
+  e.innerHTML=E.photos.map((p,i)=>`<div class="row" style="margin:.3rem 0"><img class="th" src="${p.url}" alt="" style="margin:0;cursor:default"><span class="mute">${(p.blob.size/1048576).toFixed(1)} MB</span><button class="b g" data-a="rmph" data-i="${i}">Remove</button></div>`).join('')
+   +(E.voice?`<div class="row" style="margin:.3rem 0"><span>🎙 Voice memo (${Math.round(E.voice.dur)}s)</span><button class="b g" data-a="rmvoice">Remove</button></div>`:'')
+   +(E.video?`<div class="row" style="margin:.3rem 0"><span>🎬 ${esc(E.video.name)} (${Math.round(E.video.dur)}s)</span><button class="b g" data-a="rmvideo">Remove</button></div>`:'');
+  $('#q').textContent=`Team storage: ${used.toFixed(1)} of ${d.quota_mb} MB used`;$('#qb').style.width=Math.min(100,used/d.quota_mb*100)+'%';chk();
+}
+function chk(){const b=$('#sv');if(b)b.disabled=S.busy||!($('#fd').value&&+$('#fm').value>0&&$('#fe').value&&$('#fo').value.trim().length>=3)}
+V.history=()=>{const d=dog();return `<h1>Training history</h1>`+(logsOf(d.id).map(l=>logCard(l)).join('')||'<p class="mute">No logs yet.</p>')};
+V.progress=()=>{
+  const d=dog(),all=S.ms.filter(m=>m.dog_id===d.id),done=all.filter(m=>m.done).length,p=all.length?Math.round(done/all.length*100):0,cnt=Array(8).fill(0);
+  logsOf(d.id).forEach(l=>{const w=Math.floor(daysAgo(l.log_date)/7);if(w>=0&&w<8)cnt[7-w]++});const mx=Math.max(1,...cnt);
+  return `<h1>Progress</h1><div class="card"><h3>Stage tracker</h3>${trail(d)}<p class="mute">Stage ${d.stage+1} of 5: ${esc(STAGES[d.stage])}</p></div>
+  <div class="card"><h3>Goal completion</h3><div class="bar"><i style="width:${p}%"></i></div><p class="mute">${done} of ${all.length} milestones (${p}%)</p>${goalsOf(d).filter(g=>g.stage<=d.stage).map(goalRow).join('')}</div>
+  <div class="card"><h3>Sessions per week (last 8 weeks)</h3><div class="wk">${cnt.map(c=>`<div style="height:${c/mx*100}%" title="${c} sessions"></div>`).join('')}</div><div class="row sp mute"><span>8 weeks ago</span><span>This week</span></div></div>`;
+};
+V.dog=()=>{
+  const d=dog();
+  return `<h1>${esc(d.name)}’s profile</h1><div class="card row">${avatar(d)}<div style="flex:1"><b>${esc(d.name)}</b><div class="mute">${esc([d.breed,d.age_text].filter(Boolean).join(' · '))}</div></div><label class="b g">Upload photo<input type="file" id="dp" accept="image/*" hidden></label></div>
+  <div class="card"><h3>Details</h3><label class="f" for="dn">Name</label><input id="dn" value="${esc(d.name)}" maxlength="40"><label class="f" for="db">Breed</label><input id="db" value="${esc(d.breed)}" maxlength="60"><label class="f" for="da">Age</label><input id="da" value="${esc(d.age_text)}" maxlength="30"><button class="b" style="margin-top:.7rem" data-a="savedog">Save details</button></div>
+  <div class="card"><p><b>Handler:</b> ${esc(S.me.full_name)}</p><p><b>Coach:</b> ${esc(coachOf(d)||'Not assigned yet')}</p><p><b>Current stage:</b> ${esc(STAGES[d.stage])}</p></div>`;
+};
+V.overview=()=>{
+  const ds=S.dogs.slice();
+  return `<h1>${isAdmin()?'All teams':'Trainer overview'}</h1>`+(ds.map(d=>{const a=attention(d),un=logsOf(d.id).filter(l=>!(l.feedback||[]).length).length;
+  return `<div class="card"><div class="row">${avatar(d)}<div style="flex:1"><h2>${esc(nm(d.handler_id))} · ${esc(d.name)}</h2><span class="mute">${esc([d.breed,'Stage '+(d.stage+1)+': '+STAGES[d.stage]].filter(Boolean).join(' · '))}</span></div><span class="tag">${un} to review</span></div>
+  ${trail(d)}<h3 style="margin-top:.8rem">Needs attention</h3>${a.map(t=>`<div class="fb">${esc(t)}</div>`).join('')||'<p class="mute">All good.</p>'}
+  <button class="b g" style="margin-top:.5rem" data-a="openteam" data-t="${d.id}">Open team</button></div>`}).join('')||'<div class="card">No teams yet. Clients appear here once an administrator assigns them to you.</div>')
+  +(ds.length?`<button class="b" data-v="queue">Open review queue</button>`:'');
+};
+V.team=()=>{
+  const d=S.dogs.find(x=>x.id===S.sel);if(!d)return V.overview();
+  return `<button class="b g" data-v="overview">‹ Back</button><div class="card row" style="margin-top:.7rem">${avatar(d)}<div style="flex:1"><h2>${esc(nm(d.handler_id))} · ${esc(d.name)}</h2><span class="mute">${esc([d.breed,d.age_text].filter(Boolean).join(' · '))}</span></div></div>
+  <div class="card"><h3>Stage ${d.stage+1}: ${esc(STAGES[d.stage])}</h3>${trail(d)}<label class="f" for="stg">Set stage</label><select id="stg" data-stage="${d.id}">${STAGES.map((n,i)=>`<option value="${i}" ${i==d.stage?'selected':''}>${i+1}. ${esc(n)}</option>`).join('')}</select>${goalsOf(d).filter(g=>g.stage<=d.stage).map(goalRow).join('')}</div>
+  <h2>Training logs</h2>${logsOf(d.id).map(l=>logCard(l,0,1)).join('')||'<p class="mute">No logs yet.</p>'}`;
+};
+V.queue=()=>{
+  const q=S.logs.filter(l=>!(l.feedback||[]).length).sort((a,b)=>a.log_date.localeCompare(b.log_date));
+  return `<h1>Review queue</h1>`+(q.map(l=>logCard(l,1,1)).join('')||'<div class="card">Nothing awaiting review. 🎉</div>');
+};
+V.users=()=>`<h1>Users</h1><p class="mute">New people sign up as clients. Promote coaches and administrators here. You cannot change your own role.</p>`
+  +Object.values(S.profiles).sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(p=>`<div class="card"><div class="row sp"><div><b>${esc(p.full_name||'(no name)')}</b><div class="mute">${esc(p.email)}</div></div>
+  <select data-role="${p.id}" style="width:auto" aria-label="Role for ${esc(p.full_name)}" ${p.id===S.me.id?'disabled':''}>${['client','coach','admin'].map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('')}</select></div></div>`).join('');
+V.dogsadmin=()=>{
+  const coaches=Object.values(S.profiles).filter(p=>p.role==='coach'||p.role==='admin');
+  return `<h1>Teams</h1>`+(S.dogs.map(d=>`<div class="card"><div class="row sp"><h3>${esc(d.name)} (${esc(nm(d.handler_id))})</h3><span class="mute">${logsOf(d.id).length} logs · ${(usedBytes(d.id)/1048576).toFixed(1)} MB used</span></div>
+  <label class="f" for="co${d.id}">Coach</label><select id="co${d.id}" data-coach="${d.id}"><option value="">Not assigned</option>${coaches.map(c=>`<option value="${c.id}" ${d.coach_id===c.id?'selected':''}>${esc(c.full_name)} (${c.role})</option>`).join('')}</select>
+  <label class="f" for="st${d.id}">Training stage</label><select id="st${d.id}" data-stage="${d.id}">${STAGES.map((n,i)=>`<option value="${i}" ${i==d.stage?'selected':''}>${i+1}. ${esc(n)}</option>`).join('')}</select>
+  <label class="f" for="qt${d.id}">Storage quota (MB)</label><input id="qt${d.id}" type="number" min="10" max="5000" value="${d.quota_mb}" data-quota="${d.id}"></div>`).join('')||'<div class="card">No teams yet.</div>');
+};
+V.settings=()=>`<h1>Settings & privacy</h1><div class="card"><h3>Profile</h3><p class="mute">${esc(S.me.email)} · ${esc(role())}</p><label class="f" for="sn">Your name</label><input id="sn" value="${esc(S.me.full_name)}" maxlength="80"><button class="b" style="margin-top:.6rem" data-a="savename">Save name</button></div>
+  <div class="card"><h3>Password</h3><label class="f" for="np">New password (8+ characters)</label><input id="np" type="password" autocomplete="new-password"><button class="b" style="margin-top:.6rem" data-a="setpw">Change password</button></div>
+  <div class="card"><h3>Privacy</h3><p>Consent given on ${esc(fmtDate(S.me.consent_at))}. Your logs and evidence are private to you and your assigned coach.</p>
+  <div class="row"><button class="b g" data-a="export">Download my data</button>${role()==='client'&&myDogs().length?'<button class="b d" data-a="delete">Delete my training data</button>':''}</div>
+  <p class="mute">To close your account completely, ask the YoPaws administrator.</p></div>`;
+
+const NAV={client:[['home','Home'],['program','Program'],['newlog','New log'],['history','History'],['progress','Progress'],['dog','My dog'],['settings','Settings']],
+  coach:[['overview','Overview'],['queue','Review queue'],['settings','Settings']],
+  admin:[['overview','Overview'],['queue','Review queue'],['users','Users'],['dogsadmin','Teams'],['settings','Settings']]};
+
+/* ---------- screens before the app ---------- */
+function setupScreen(){return `<div class="login"><div class="brand" style="font-size:2rem">🐾 YoPaws</div><h1>Setup needed</h1><div class="card"><p>This app is not connected to a database yet.</p><ol><li>Create a Supabase project and run <b>supabase/schema.sql</b> in its SQL Editor.</li><li>Open <b>config.js</b> and paste in your project URL and anon key.</li><li>Reload this page.</li></ol><p class="mute">Full steps are in README.md.</p></div></div>`}
+function authScreen(){
+  const up=S.tab==='up';
+  return `<div class="login"><div class="brand" style="font-size:2rem">🐾 YoPaws</div><h1>Training</h1><p class="mute">Assistance-dog training logs, progress and coach feedback.</p>
+  ${S.notice?`<div class="notice" role="status">${esc(S.notice)}</div>`:''}
+  <div class="tabs"><button class="b ${up?'g':''}" data-a="tab" data-t="in">Sign in</button><button class="b ${up?'':'g'}" data-a="tab" data-t="up">Create account</button></div>
+  <form class="card" id="authform" novalidate>${up?'<label class="f" for="an">Your name</label><input id="an" autocomplete="name" maxlength="80">':''}
+  <label class="f" for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label class="f" for="ap">Password${up?' (8+ characters)':''}</label><input id="ap" type="password" autocomplete="${up?'new-password':'current-password'}">
+  <div class="row" style="margin-top:.8rem"><button class="b" type="submit">${up?'Create account':'Sign in'}</button>${up?'':'<button class="b g" type="button" data-a="forgot">Forgot password</button>'}</div></form>
+  ${(cfg.PROVIDERS||[]).length?`<div class="card"><div class="mute" style="margin-bottom:.5rem">Or continue with</div><div class="row">${cfg.PROVIDERS.filter(p=>PROVIDERS[p]).map(p=>`<button class="b g" data-a="oauth" data-p="${p}">${PROVIDERS[p]}</button>`).join('')}</div></div>`:''}</div>`;
+}
+const recoveryScreen=()=>`<div class="login"><h1>Set a new password</h1><form class="card" id="recform" novalidate><label class="f" for="rp">New password (8+ characters)</label><input id="rp" type="password" autocomplete="new-password"><button class="b" type="submit" style="margin-top:.8rem">Save password</button></form></div>`;
+const errorScreen=()=>`<div class="login"><h1>Something went wrong</h1><div class="card"><p class="bad">${esc(S.err)}</p><p class="mute">If this is the first run, check that supabase/schema.sql was run completely.</p><div class="row"><button class="b" data-a="retry">Try again</button><button class="b g" data-a="out">Sign out</button></div></div></div>`;
+const consentScreen=()=>`<div class="login"><h1>Privacy & consent</h1><div class="card"><p>YoPaws stores your training logs and any photos, voice memos and videos you add. They are kept privately: only you and your assigned coach (and YoPaws administrators) can see them. You can download or delete your data at any time in Settings.</p><label style="display:flex;gap:.5rem"><input type="checkbox" id="cc"> I have read this and consent to YoPaws storing my training data.</label><button class="b" id="cb" data-a="consent" disabled style="margin-top:.8rem">Continue</button></div></div>`;
+const addDogScreen=()=>`<div class="login"><h1>Add your assistance dog</h1><form class="card" id="dogform" novalidate><label class="f" for="ndn">Dog’s name</label><input id="ndn" maxlength="40"><label class="f" for="ndb">Breed</label><input id="ndb" maxlength="60"><label class="f" for="nda">Age (e.g. 2 years)</label><input id="nda" maxlength="30"><button class="b" type="submit" style="margin-top:.8rem">Continue</button></form><button class="b g" data-a="out">Sign out</button></div>`;
+
+/* ---------- render ---------- */
+function render(){
+  const a=$('#app');
+  if(!sb){a.innerHTML=setupScreen();return}
+  if(!S.session){a.innerHTML=authScreen();return}
+  if(S.recovery){a.innerHTML=recoveryScreen();return}
+  if(S.err||!S.me){a.innerHTML=errorScreen();return}
+  if(!S.me.consent_at){a.innerHTML=consentScreen();return}
+  if(role()==='client'&&!myDogs().length){a.innerHTML=addDogScreen();return}
+  const nav=NAV[role()]||NAV.client;
+  if(!V[S.v]||(!nav.some(n=>n[0]===S.v)&&S.v!=='team'))S.v=nav[0][0];
+  a.innerHTML=`<nav aria-label="Main"><div class="brand" style="font-size:1.4rem;margin-bottom:.6rem">🐾 YoPaws</div>${nav.map(n=>`<button class="n ${n[0]===S.v||(S.v==='team'&&n[0]==='overview')?'on':''}" data-v="${n[0]}">${n[1]}</button>`).join('')}<div style="flex:1" class="hide"></div><button class="n" data-a="out">Sign out</button></nav><main>${V[S.v]()}</main>`;
+  if(S.v==='newlog')evPaint();
+  hydrate();
+}
+
+/* ---------- evidence helpers ---------- */
+function mediaDuration(file,kind,cb){const el=document.createElement(kind),u=URL.createObjectURL(file);el.preload='metadata';el.onloadedmetadata=()=>{const d=el.duration;URL.revokeObjectURL(u);isFinite(d)?cb(d):toast('Could not read that file’s length. Try an MP4 or MP3 file.',true)};el.onerror=()=>{URL.revokeObjectURL(u);toast('Could not read that file.',true)};el.src=u}
+function resizeImage(file,max,quality){return new Promise((res,rej)=>{const im=new Image,u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Could not process that photo.')),'image/jpeg',quality)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Could not read that photo. Please use a JPEG or PNG.'))};im.src=u})}
+function clearDraft(){E.photos.forEach(p=>URL.revokeObjectURL(p.url));E.photos=[];E.voice=null;E.video=null}
+async function toggleRecord(){
+  const b=$('#rb');if(rec){rec.r.stop();return}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(st),ch=[],t0=Date.now();rec={r};
+    r.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+    r.onstop=()=>{clearTimeout(rec.to);clearInterval(rec.iv);st.getTracks().forEach(t=>t.stop());const mime=(r.mimeType||'audio/webm').split(';')[0],blob=new Blob(ch,{type:mime});rec=null;
+      if(!MIME_EXT[mime]){toast('This browser records in an unsupported format. Choose an audio file instead.',true);if(b)b.textContent='● Record voice memo';return}
+      E.voice={blob,dur:Math.min(LIM.voiceSec,(Date.now()-t0)/1000),mime};if(b)b.textContent='● Record voice memo';evPaint()};
+    r.start();rec.to=setTimeout(()=>r.stop(),LIM.voiceSec*1000);rec.iv=setInterval(()=>{b.textContent='■ Stop ('+Math.round((Date.now()-t0)/1000)+'s / '+LIM.voiceSec+'s)'},500);b.textContent='■ Stop';
+  }catch(e){rec=null;toast('Microphone unavailable. Choose an audio file instead.',true);$('#fa').click()}
+}
+async function saveLog(){
+  if(S.busy)return;const d=dog();
+  const add=E.photos.reduce((a,p)=>a+p.blob.size,0)+(E.voice?E.voice.blob.size:0)+(E.video?E.video.blob.size:0);
+  if(usedBytes(d.id)+add>d.quota_mb*1048576){toast('Not enough team storage left. Remove some evidence.',true);return}
+  S.busy=true;chk();const btn=$('#sv');if(btn)btn.textContent='Saving…';
+  const up=[];let logId=null;
+  try{
+    const ins=await sb.from('logs').insert({dog_id:d.id,author_id:S.me.id,log_date:$('#fd').value,duration_min:+$('#fm').value,environment:$('#fe').value,goal_id:$('#fg').value||null,outcome:$('#fo').value.trim()}).select('id').single();
+    if(ins.error)throw ins.error;logId=ins.data.id;
+    const items=[...E.photos.map((p,i)=>({kind:'photo',blob:p.blob,mime:'image/jpeg',dur:null,n:i})),...(E.voice?[{kind:'voice',blob:E.voice.blob,mime:E.voice.mime,dur:E.voice.dur,n:0}]:[]),...(E.video?[{kind:'video',blob:E.video.blob,mime:E.video.mime,dur:E.video.dur,n:0}]:[])];
+    for(const it of items){
+      const path=`${d.id}/${logId}/${it.kind}-${it.n}-${Date.now()}.${MIME_EXT[it.mime]||'bin'}`;
+      const u=await sb.storage.from(BUCKET).upload(path,it.blob,{contentType:it.mime});if(u.error)throw u.error;up.push(path);
+      const m=await sb.from('log_media').insert({log_id:logId,dog_id:d.id,kind:it.kind,path,size_bytes:it.blob.size,duration_s:it.dur});if(m.error)throw m.error;
+    }
+  }catch(e){
+    if(up.length)await sb.storage.from(BUCKET).remove(up).catch(()=>{});
+    if(logId)await sb.from('logs').delete().eq('id',logId).catch(()=>{});
+    S.busy=false;if(btn)btn.textContent='Save log';chk();fail(e);return;
+  }
+  S.busy=false;clearDraft();S.v='history';await reload();toast('Training log saved');
+}
+
+/* ---------- actions ---------- */
+async function setStageIfDone(d){
+  const cur=goalsOf(d).filter(g=>g.stage===d.stage),all=cur.length&&cur.every(g=>msOf(g).every(m=>m.done));
+  if(all&&d.stage<4){const r=await sb.from('dogs').update({stage:d.stage+1}).eq('id',d.id);if(r.error)throw r.error;d.stage++;toast('Stage complete! Moving to the next stage.')}
+}
+async function exportData(){
+  let out;
+  if(role()==='client'){const ds=myDogs(),ids=ds.map(d=>d.id);out={exported_at:new Date().toISOString(),profile:{name:S.me.full_name,email:S.me.email,consent_at:S.me.consent_at},dogs:ds,goals:S.goals.filter(g=>ids.includes(g.dog_id)),milestones:S.ms.filter(m=>ids.includes(m.dog_id)),logs:S.logs.filter(l=>ids.includes(l.dog_id))}}
+  else out={exported_at:new Date().toISOString(),profile:{name:S.me.full_name,email:S.me.email,role:S.me.role,consent_at:S.me.consent_at},feedback_written:S.logs.flatMap(l=>(l.feedback||[]).filter(f=>f.author_id===S.me.id))};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='yopaws-my-data-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function deleteMyData(){
+  const ds=myDogs(),ids=ds.map(d=>d.id),paths=[...S.logs.filter(l=>ids.includes(l.dog_id)).flatMap(l=>(l.log_media||[]).map(m=>m.path)),...ds.map(d=>d.photo_path).filter(Boolean)];
+  for(let i=0;i<paths.length;i+=100){const r=await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));if(r.error)throw r.error}
+  let r=await sb.from('logs').delete().in('dog_id',ids);if(r.error)throw r.error;
+  r=await sb.from('dogs').update({photo_path:null}).in('id',ids);if(r.error)throw r.error;
+}
+const authRedirect=()=>location.origin+location.pathname;
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-v],[data-a]');if(!t)return;const d=t.dataset;
+  try{
+    if(d.v){S.v=d.v;render();scrollTo(0,0)}
+    else if(d.a==='tab'){S.tab=d.t;S.notice='';render()}
+    else if(d.a==='zoom'){if(t.src)window.open(t.src,'_blank','noopener')}
+    else if(d.a==='out'){await sb.auth.signOut();S.session=null;S.me=null;S.v='home';render()}
+    else if(d.a==='retry'){S.err='';await boot()}
+    else if(d.a==='forgot'){const em=$('#ae').value.trim();if(!em){toast('Enter your email first.',true);return}const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:authRedirect()});if(r.error)throw r.error;S.notice='If that email has an account, a reset link is on its way.';render()}
+    else if(d.a==='oauth'){const r=await sb.auth.signInWithOAuth({provider:d.p,options:{redirectTo:authRedirect()}});if(r.error)throw r.error}
+    else if(d.a==='consent'){const r=await sb.from('profiles').update({consent_at:new Date().toISOString()}).eq('id',S.me.id);if(r.error)throw r.error;await reload()}
+    else if(d.a==='rec')toggleRecord();
+    else if(d.a==='rmph'){const p=E.photos.splice(+d.i,1)[0];if(p)URL.revokeObjectURL(p.url);evPaint()}
+    else if(d.a==='rmvoice'){E.voice=null;evPaint()}else if(d.a==='rmvideo'){E.video=null;evPaint()}
+    else if(d.a==='savelog')await saveLog();
+    else if(d.a==='fb'){const x=$('#c'+d.i),v=x.value.trim();if(!v){toast('Write some feedback first.',true);return}const r=await sb.from('feedback').insert({log_id:d.i,author_id:S.me.id,body:v});if(r.error)throw r.error;await reload();toast('Feedback sent')}
+    else if(d.a==='openteam'){S.sel=d.t;S.v='team';render();scrollTo(0,0)}
+    else if(d.a==='savedog'){const n=$('#dn').value.trim();if(!n){toast('Name is required.',true);return}const r=await sb.from('dogs').update({name:n,breed:$('#db').value.trim(),age_text:$('#da').value.trim()}).eq('id',dog().id);if(r.error)throw r.error;await reload();toast('Details saved')}
+    else if(d.a==='savename'){const n=$('#sn').value.trim();if(!n){toast('Name is required.',true);return}const r=await sb.from('profiles').update({full_name:n}).eq('id',S.me.id);if(r.error)throw r.error;await reload();toast('Name saved')}
+    else if(d.a==='setpw'){const p=$('#np').value;if(p.length<8){toast('Password must be at least 8 characters.',true);return}const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;$('#np').value='';toast('Password changed')}
+    else if(d.a==='export')await exportData();
+    else if(d.a==='delete'){if(sure('del')){await deleteMyData();await reload();toast('Your training data was deleted')}}
+  }catch(err){fail(err)}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const id=e.target.id;
+  try{
+    if(id==='authform'){
+      const em=$('#ae').value.trim(),pw=$('#ap').value;if(!em||!pw){toast('Enter your email and password.',true);return}
+      if(S.tab==='up'){const nm_=$('#an').value.trim();if(!nm_){toast('Enter your name.',true);return}if(pw.length<8){toast('Password must be at least 8 characters.',true);return}
+        const r=await sb.auth.signUp({email:em,password:pw,options:{data:{full_name:nm_},emailRedirectTo:authRedirect()}});if(r.error)throw r.error;
+        if(!r.data.session){S.notice='Check your email to confirm your account, then sign in.';S.tab='in';render()}}
+      else{const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error}
+    }else if(id==='recform'){const p=$('#rp').value;if(p.length<8){toast('Password must be at least 8 characters.',true);return}const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;S.recovery=false;toast('Password updated');await boot()}
+    else if(id==='dogform'){const n=$('#ndn').value.trim();if(!n){toast('Enter your dog’s name.',true);return}const r=await sb.from('dogs').insert({handler_id:S.me.id,name:n,breed:$('#ndb').value.trim(),age_text:$('#nda').value.trim()});if(r.error)throw r.error;await reload()}
+  }catch(err){fail(err)}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  try{
+    if(t.dataset.ms){const m=S.ms.find(x=>x.id===t.dataset.ms);if(!m)return;const r=await sb.from('milestones').update({done:t.checked}).eq('id',m.id);if(r.error){t.checked=!t.checked;throw r.error}m.done=t.checked;await setStageIfDone(dog());render()}
+    else if(t.dataset.role){const r=await sb.from('profiles').update({role:t.value}).eq('id',t.dataset.role);if(r.error)throw r.error;await reload();toast('Role updated')}
+    else if(t.dataset.coach){const r=await sb.from('dogs').update({coach_id:t.value||null}).eq('id',t.dataset.coach);if(r.error)throw r.error;await reload();toast('Coach updated')}
+    else if(t.dataset.stage){const r=await sb.from('dogs').update({stage:+t.value}).eq('id',t.dataset.stage);if(r.error)throw r.error;await reload();toast('Stage updated')}
+    else if(t.dataset.quota){const v=Math.round(+t.value);if(!(v>=10&&v<=5000)){toast('Quota must be between 10 and 5000 MB.',true);return}const r=await sb.from('dogs').update({quota_mb:v}).eq('id',t.dataset.quota);if(r.error)throw r.error;await reload();toast('Quota updated')}
+    else if(t.id==='cc')$('#cb').disabled=!t.checked;
+    else if(t.id==='fp'){const fs=[...t.files];t.value='';E.pending=E.pending||0;if(E.photos.length+E.pending+fs.length>LIM.photos){toast('You can add up to 3 photos.',true);return}E.pending+=fs.length;for(const f of fs){try{const blob=await resizeImage(f,1600,.82);E.photos.push({blob,url:URL.createObjectURL(blob)})}catch(er){fail(er)}finally{E.pending--;evPaint()}}}
+    else if(t.id==='fv'){const f=t.files[0];t.value='';if(!f)return;const mime=f.type;if(!MIME_EXT[mime]||!mime.startsWith('video/')){toast('Unsupported video type. Use MP4, WebM or MOV.',true);return}if(f.size>LIM.videoBytes){toast('Video is over the 100 MB limit.',true);return}mediaDuration(f,'video',d=>{if(d>LIM.videoSec){toast('Video is longer than 2 minutes.',true);return}E.video={blob:f,dur:d,mime,name:f.name};evPaint()})}
+    else if(t.id==='fa'){const f=t.files[0];t.value='';if(!f)return;const mime=f.type;if(!MIME_EXT[mime]||!mime.startsWith('audio/')){toast('Unsupported audio type. Use MP3, M4A, WAV, OGG or WebM.',true);return}mediaDuration(f,'audio',d=>{if(d>LIM.voiceSec){toast('Voice memo is longer than 5 minutes.',true);return}E.voice={blob:f,dur:d,mime};evPaint()})}
+    else if(t.id==='dp'){const f=t.files[0];t.value='';if(!f)return;const dg=dog(),blob=await resizeImage(f,800,.8),path=`${dg.id}/profile-${Date.now()}.jpg`;
+      const u=await sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg'});if(u.error)throw u.error;
+      const r=await sb.from('dogs').update({photo_path:path}).eq('id',dg.id);if(r.error){await sb.storage.from(BUCKET).remove([path]);throw r.error}
+      if(dg.photo_path)await sb.storage.from(BUCKET).remove([dg.photo_path]);await reload();toast('Photo updated')}
+  }catch(err){fail(err)}
+});
+document.addEventListener('input',e=>{if(['fd','fm','fe','fo'].includes(e.target.id))chk()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='zoom')e.target.click()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.session&&S.me&&S.v!=='newlog'&&!S.busy&&Date.now()-S.loadedAt>60000&&!(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)))reload()});
+
+/* ---------- start ---------- */
+(function start(){
+  const ok=cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!/YOUR-/.test(cfg.SUPABASE_URL+cfg.SUPABASE_ANON_KEY)&&window.supabase;
+  if(!ok){render();return}
+  sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const prev=S.session&&S.session.user.id;S.session=session;
+    if(ev==='PASSWORD_RECOVERY')S.recovery=true;
+    if(ev==='TOKEN_REFRESHED'||ev==='USER_UPDATED')return;
+    if(ev==='SIGNED_IN'&&session&&prev===session.user.id&&!S.recovery)return;
+    setTimeout(boot,0);
+  });
+  setTimeout(async()=>{if(!S.booted){const {data}=await sb.auth.getSession();S.session=data.session;boot()}},1500);
+})();
+</script></body></html>
