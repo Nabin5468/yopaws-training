@@ -350,7 +350,7 @@ const BUCKET='evidence';
 const STAGES=['Orientation & Bonding','Foundation Obedience','Public Access Skills','Task Training','Certification Readiness'];
 const ENVS=['Home','Park','Street','Supermarket','Public transport','Café','Other'];
 const MIME_EXT={'image/jpeg':'jpg','audio/webm':'webm','audio/mp4':'m4a','audio/mpeg':'mp3','audio/ogg':'ogg','audio/wav':'wav','audio/x-m4a':'m4a','audio/aac':'aac','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
-const LIM={photos:3,voiceSec:300,videoSec:120,videoBytes:104857600};
+const LIM={photos:6,voiceSec:900,videoSec:300,videoBytes:52428800};
 const PROVIDERS={google:'Google',azure:'Microsoft',apple:'Apple'};
 
 let sb=null;
@@ -520,7 +520,7 @@ V.newlog=()=>{
   <div><label class="f" for="fg">🎯 Goal / task</label><select id="fg"><option value="">General practice</option>${gs.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select></div>
   <div><label class="f" for="fe">📍 Environment</label><select id="fe"><option value="">Choose…</option>${ENVS.map(e=>`<option>${e}</option>`).join('')}</select></div>
   <div class="full"><label class="f" for="fo">📝 Outcome and notes</label><textarea id="fo" rows="4" placeholder="What happened? What went well? What will you try next time?"></textarea></div></div></div>
-  <div class="card"><h3>📎 Evidence (optional)</h3><div class="mute">Up to 3 photos (JPEG, PNG or WebP), 1 voice memo (max 5 min), 1 video (max 2 min / 100 MB).</div>
+  <div class="card"><h3>📎 Evidence (optional)</h3><div class="mute">Up to ${LIM.photos} photos (JPEG, PNG or WebP), 1 voice memo (max ${LIM.voiceSec/60} min), 1 video (max ${LIM.videoSec/60} min / ${Math.round(LIM.videoBytes/1048576)} MB).</div>
   <div class="drop" style="margin-top:.7rem"><div id="ev"></div>
   <div class="row" style="justify-content:center;margin-top:.4rem"><label class="b g">📷 Add photo<input type="file" id="fp" accept="image/jpeg,image/png,image/webp,image/gif,image/*" multiple hidden></label><button class="b g" id="rb" data-a="rec">🎙️ Record voice memo</button><label class="b g">🎬 Add video<input type="file" id="fv" accept="video/*" hidden></label><input type="file" id="fa" accept="audio/*" hidden></div></div>
   <p class="mute" id="q" style="margin-top:.8rem"></p><div class="bar"><i id="qb"></i></div></div>
@@ -545,7 +545,7 @@ V.photos=()=>{
   const d=dog(),ph=photosOf(d);
   return `<div class="page-head"><div><h1>📸 ${esc(d.name)}’s photos</h1><p>Every photo from your training logs, newest first. Click a photo to view it full size.</p></div><button class="b o" data-v="newlog">➕ Add photos in a log</button></div>
   ${d.photo_path?`<div class="card" style="padding:.8rem"><div class="row"><img class="av" data-sp="${esc(d.photo_path)}" data-a="zoom" alt="Profile photo of ${esc(d.name)}" tabindex="0" style="width:72px;height:72px"><div><b>Profile photo</b><div class="mute">Change it on the My dog page.</div></div></div></div>`:''}
-  ${ph.length?`<div class="gallery">${ph.map(p=>`<figure><img data-sp="${esc(p.path)}" data-a="zoom" alt="${esc(p.goal)} at ${esc(p.env)}, ${esc(fmtDate(p.date))}" tabindex="0" loading="lazy"><figcaption>${esc(p.goal)} · ${esc(fmtDate(p.date))}</figcaption></figure>`).join('')}</div>`:`<div class="card"><div class="photo-empty"><div style="${bg(PIC.lab,500)}"></div><div style="${bg(PIC.golden2,500)}"></div><div style="${bg(PIC.labstick,500)}"></div></div>${empty('🖼️','No photos of '+esc(d.name)+' yet. Add up to 3 photos to any training log and they will appear here, just like these.')}</div>`}`;
+  ${ph.length?`<div class="gallery">${ph.map(p=>`<figure><img data-sp="${esc(p.path)}" data-a="zoom" alt="${esc(p.goal)} at ${esc(p.env)}, ${esc(fmtDate(p.date))}" tabindex="0" loading="lazy"><figcaption>${esc(p.goal)} · ${esc(fmtDate(p.date))}</figcaption></figure>`).join('')}</div>`:`<div class="card"><div class="photo-empty"><div style="${bg(PIC.lab,500)}"></div><div style="${bg(PIC.golden2,500)}"></div><div style="${bg(PIC.labstick,500)}"></div></div>${empty('🖼️','No photos of '+esc(d.name)+' yet. Add up to '+LIM.photos+' photos to any training log and they will appear here, just like these.')}</div>`}`;
 };
 V.dog=()=>{
   const d=dog(),st=statsOf(d);
@@ -847,10 +847,10 @@ document.addEventListener('change',async e=>{
     else if(t.dataset.stage){const r=await sb.from('dogs').update({stage:+t.value}).eq('id',t.dataset.stage);if(r.error)throw r.error;await reload();toast('Stage updated')}
     else if(t.dataset.quota){const v=Math.round(+t.value);if(!(v>=10&&v<=5000)){toast('Quota must be between 10 and 5000 MB.',true);return}const r=await sb.from('dogs').update({quota_mb:v}).eq('id',t.dataset.quota);if(r.error)throw r.error;await reload();toast('Quota updated')}
     else if(t.id==='cc')$('#cb').disabled=!t.checked;
-    else if(t.id==='fp'){const fs=[...t.files];t.value='';E.pending=E.pending||0;if(E.photos.length+E.pending+fs.length>LIM.photos){toast('You can add up to 3 photos.',true);return}E.pending+=fs.length;for(const f of fs){try{const blob=await resizeImage(f,1600,.82);E.photos.push({blob,url:URL.createObjectURL(blob)})}catch(er){fail(er)}finally{E.pending--;evPaint()}}}
-    else if(t.id==='fv'){const f=t.files[0];t.value='';if(!f)return;const mime=f.type;if(!MIME_EXT[mime]||!mime.startsWith('video/')){toast('Unsupported video type. Use MP4, WebM or MOV.',true);return}if(f.size>LIM.videoBytes){toast('Video is over the 100 MB limit.',true);return}mediaDuration(f,'video',d=>{if(d>LIM.videoSec){toast('Video is longer than 2 minutes.',true);return}E.video={blob:f,dur:d,mime,name:f.name};evPaint()})}
-    else if(t.id==='fa'){const f=t.files[0];t.value='';if(!f)return;const mime=f.type;if(!MIME_EXT[mime]||!mime.startsWith('audio/')){toast('Unsupported audio type. Use MP3, M4A, WAV, OGG or WebM.',true);return}mediaDuration(f,'audio',d=>{if(d>LIM.voiceSec){toast('Voice memo is longer than 5 minutes.',true);return}E.voice={blob:f,dur:d,mime};evPaint()})}
-    else if(t.id==='dp'){const f=t.files[0];t.value='';if(!f)return;const dg=dog(),blob=await resizeImage(f,800,.8),path=`${dg.id}/profile-${Date.now()}.jpg`;
+    else if(t.id==='fp'){const fs=[...t.files];t.value='';E.pending=E.pending||0;if(E.photos.length+E.pending+fs.length>LIM.photos){toast(`You can add up to ${LIM.photos} photos.`,true);return}E.pending+=fs.length;for(const f of fs){try{const blob=await resizeImage(f,2400,.88);E.photos.push({blob,url:URL.createObjectURL(blob)})}catch(er){fail(er)}finally{E.pending--;evPaint()}}}
+    else if(t.id==='fv'){const f=t.files[0];t.value='';if(!f)return;const mime=f.type;if(!MIME_EXT[mime]||!mime.startsWith('video/')){toast('Unsupported video type. Use MP4, WebM or MOV.',true);return}if(f.size>LIM.videoBytes){toast(`Video is over the ${Math.round(LIM.videoBytes/1048576)} MB limit. Try a shorter clip or record at 720p.`,true);return}mediaDuration(f,'video',d=>{if(d>LIM.videoSec){toast(`Video is longer than ${LIM.videoSec/60} minutes.`,true);return}E.video={blob:f,dur:d,mime,name:f.name};evPaint()})}
+    else if(t.id==='fa'){const f=t.files[0];t.value='';if(!f)return;const mime=f.type;if(!MIME_EXT[mime]||!mime.startsWith('audio/')){toast('Unsupported audio type. Use MP3, M4A, WAV, OGG or WebM.',true);return}mediaDuration(f,'audio',d=>{if(d>LIM.voiceSec){toast(`Voice memo is longer than ${LIM.voiceSec/60} minutes.`,true);return}E.voice={blob:f,dur:d,mime};evPaint()})}
+    else if(t.id==='dp'){const f=t.files[0];t.value='';if(!f)return;const dg=dog(),blob=await resizeImage(f,1200,.86),path=`${dg.id}/profile-${Date.now()}.jpg`;
       const u=await sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg'});if(u.error)throw u.error;
       const r=await sb.from('dogs').update({photo_path:path}).eq('id',dg.id);if(r.error){await sb.storage.from(BUCKET).remove([path]);throw r.error}
       if(dg.photo_path)await sb.storage.from(BUCKET).remove([dg.photo_path]);await reload();toast('Photo updated')}
