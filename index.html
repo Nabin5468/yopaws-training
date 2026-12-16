@@ -302,6 +302,28 @@ body[data-role="admin"] .page-head p,body[data-role="admin"] main>p.mute{color:#
 .nav-pic span{position:absolute;left:0;right:0;bottom:0;padding:1.4rem .8rem .55rem;font-size:.85rem;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));text-shadow:0 1px 3px rgba(0,0,0,.5)}
 body[data-role="admin"] .nav-pic{border-color:rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.35)}
 @media(max-height:760px){.nav-pic{height:96px}}
+/* ===== v6: photo clearly visible behind frosted, see-through panels ===== */
+body[data-role="client"]{--veil:radial-gradient(900px 560px at 88% -8%,rgba(255,190,110,.30),transparent 70%),linear-gradient(180deg,rgba(255,251,245,.40),rgba(255,246,236,.30))}
+body[data-role="coach"]{--veil:radial-gradient(900px 560px at 90% -10%,rgba(139,92,246,.14),transparent 70%),linear-gradient(180deg,rgba(248,247,255,.42),rgba(243,246,255,.32))}
+body[data-role="admin"]{--veil:linear-gradient(180deg,rgba(13,18,31,.42),rgba(17,23,40,.34));--card:rgba(18,24,40,.68);--mute:#C3CCDD}
+body.has-bg .card,body.has-bg .stat{backdrop-filter:blur(18px) saturate(1.15);-webkit-backdrop-filter:blur(18px) saturate(1.15)}
+body[data-role="client"] .card,body[data-role="coach"] .card{background:rgba(255,255,255,.76)}
+body[data-role="client"] .stat,body[data-role="coach"] .stat{opacity:1}
+body[data-role="client"] .stat:nth-child(n),body[data-role="coach"] .stat:nth-child(n){background-color:rgba(255,255,255,.55)}
+body.has-bg nav{backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+body[data-role="client"] nav{background:rgba(255,255,255,.62)}
+body[data-role="coach"] nav{background:rgba(255,255,255,.64)}
+body[data-role="admin"] nav{background:rgba(14,19,33,.55)}
+/* headings on the photo sit on a small frosted panel */
+body.has-bg .page-head,body.has-bg main>h1,body.has-bg .section-title h2{display:inline-flex;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;padding:.65rem 1.1rem;text-shadow:none}
+body.has-bg .page-head{gap:1rem;align-items:center}
+body.has-bg .section-title{text-shadow:none}
+body.has-bg .section-title h2{padding:.4rem .9rem;border-radius:12px}
+body[data-role="client"] .page-head,body[data-role="client"] main>h1,body[data-role="client"] .section-title h2,body[data-role="coach"] .page-head,body[data-role="coach"] main>h1,body[data-role="coach"] .section-title h2{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.7)}
+body[data-role="admin"] .page-head,body[data-role="admin"] main>h1,body[data-role="admin"] .section-title h2{background:rgba(14,19,33,.58);border:1px solid rgba(255,255,255,.08)}
+body[data-role="admin"] main>p.mute{display:inline-block;background:rgba(14,19,33,.58);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:.45rem .8rem;border-radius:12px;text-shadow:none}
+body.has-bg .page-head p{margin-top:.15rem}
+@media(max-width:760px){body[data-role="client"] nav,body[data-role="coach"] nav{background:rgba(255,255,255,.92)}body[data-role="admin"] nav{background:rgba(14,19,33,.92)}body.has-bg .page-head{display:flex}}
 </style></head><body>
 <noscript>YoPaws Training needs JavaScript to run.</noscript>
 <div id="app"></div><div id="toast" role="status" aria-live="polite"></div><div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" data-a="lbx" aria-label="Close">✕</button><button class="pv" data-a="lbp" aria-label="Previous photo">‹</button><img id="lbimg" alt=""><button class="nx" data-a="lbn" aria-label="Next photo">›</button></div><div id="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
