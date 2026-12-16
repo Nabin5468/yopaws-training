@@ -324,6 +324,17 @@ body[data-role="admin"] .page-head,body[data-role="admin"] main>h1,body[data-rol
 body[data-role="admin"] main>p.mute{display:inline-block;background:rgba(14,19,33,.58);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:.45rem .8rem;border-radius:12px;text-shadow:none}
 body.has-bg .page-head p{margin-top:.15rem}
 @media(max-width:760px){body[data-role="client"] nav,body[data-role="coach"] nav{background:rgba(255,255,255,.92)}body[data-role="admin"] nav{background:rgba(14,19,33,.92)}body.has-bg .page-head{display:flex}}
+/* ===== v7: program stages are frosted glass over the moving background ===== */
+body.has-bg .stage{background:rgba(255,255,255,.50)!important;min-height:0;border:1px solid rgba(255,255,255,.75);backdrop-filter:blur(6px) saturate(1.1)!important;-webkit-backdrop-filter:blur(6px) saturate(1.1)!important}
+body.has-bg .goal{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.has-bg .stage::before{display:none}
+body.has-bg .stage .sp-body{max-width:none;padding:1.2rem 1.3rem 1.15rem}
+body.has-bg .goals{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+body.has-bg .goal{background:rgba(255,255,255,.84);border-color:rgba(255,255,255,.9)}
+body.has-bg .stage.done{background:rgba(236,250,245,.50)!important}
+body.has-bg .stage.cur{background:rgba(255,248,236,.58)!important;box-shadow:0 0 0 3px #FFB547,var(--sh)}
+body.has-bg .stage.next{background:rgba(255,255,255,.42)!important}
+@media(max-width:900px){body.has-bg .stage .sp-body{padding-top:1.1rem}}
 </style></head><body>
 <noscript>YoPaws Training needs JavaScript to run.</noscript>
 <div id="app"></div><div id="toast" role="status" aria-live="polite"></div><div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" data-a="lbx" aria-label="Close">✕</button><button class="pv" data-a="lbp" aria-label="Previous photo">‹</button><img id="lbimg" alt=""><button class="nx" data-a="lbn" aria-label="Next photo">›</button></div><div id="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
