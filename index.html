@@ -216,9 +216,68 @@ button.b.g,label.b.g{background:#fff;color:#0F5E57;border:1px solid #D5E5E0}butt
 .mfa-opts.three{grid-template-columns:repeat(3,1fr)}.mfa-opt.off{opacity:.7}
 @media(max-width:900px){.mfa-opts,.mfa-opts.three{grid-template-columns:1fr}}
 .mfa-code{font:700 1.5rem ui-monospace,Consolas,monospace;letter-spacing:.35em;text-align:center;max-width:240px;margin-top:.5rem}
+/* ===== v4: role themes with a slowly changing dog-photo background ===== */
+#bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;display:none;background:#F6FAF9}
+body.has-bg{background:transparent}body.has-bg #bgfx{display:block}
+#bgfx i{position:absolute;inset:-4%;background:var(--img) center/cover no-repeat;opacity:0;animation:bgcycle 36s linear infinite;will-change:opacity,transform}
+#bgfx i:nth-child(2){animation-delay:12s}#bgfx i:nth-child(3){animation-delay:24s}
+@keyframes bgcycle{0%{opacity:0;transform:scale(1.03) translate3d(0,0,0)}6%{opacity:1}33%{opacity:1}40%{opacity:0;transform:scale(1.13) translate3d(-1.5%,-1%,0)}100%{opacity:0}}
+#bgfx::after{content:"";position:absolute;inset:0;background:var(--veil)}
+@media(prefers-reduced-motion:reduce){#bgfx i:first-child{opacity:1!important}}
+/* client: current fresh theme + warm golden light */
+body[data-role="client"]{--veil:radial-gradient(900px 560px at 88% -8%,rgba(255,190,110,.42),transparent 70%),radial-gradient(700px 520px at -8% 108%,rgba(255,160,120,.22),transparent 70%),linear-gradient(180deg,rgba(255,251,245,.90),rgba(255,246,236,.86))}
+body[data-role="client"] #bgfx{background:#FFF8EF}
+body[data-role="client"] nav{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,247,236,.86))}
+/* coach: light lavender & indigo */
+body[data-role="coach"]{--veil:radial-gradient(900px 560px at 90% -10%,rgba(139,92,246,.22),transparent 70%),radial-gradient(800px 520px at -10% 110%,rgba(56,189,248,.20),transparent 70%),linear-gradient(180deg,rgba(248,247,255,.90),rgba(243,246,255,.87));--btn:#5B5BD6;--line:#E4E2F5;--mute:#5E6178;--ink:#1E1B3A;--sage2:#EFEDFF}
+body[data-role="coach"] #bgfx{background:#F6F5FF}
+body[data-role="coach"] h1,body[data-role="coach"] h2,body[data-role="coach"] h3,body[data-role="coach"] .brand{color:#2E2A6B}
+body[data-role="coach"] nav{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(241,239,255,.88));border-color:#E4E2F5}
+body[data-role="coach"] nav button.n{color:#35325A}body[data-role="coach"] nav button.n:hover{background:#EFEDFF}
+body[data-role="coach"] nav button.n.on{background:linear-gradient(135deg,#5B5BD6,#7C6CF0);color:#fff;box-shadow:0 8px 20px rgba(91,91,214,.28)}
+body[data-role="coach"] .logo{background:linear-gradient(135deg,#7C6CF0,#38BDF8)}body[data-role="coach"] .ini{background:linear-gradient(135deg,#C4B5FD,#A5F3FC)}
+body[data-role="coach"] button.b{background:linear-gradient(135deg,#5B5BD6,#7C6CF0)}body[data-role="coach"] button.b.o{background:linear-gradient(135deg,#7C6CF0,#38BDF8)}
+body[data-role="coach"] button.b.g,body[data-role="coach"] label.b.g{background:#fff;color:#4338CA;border-color:#DCD8F5}body[data-role="coach"] button.b.g:hover{background:#F1EFFF}
+body[data-role="coach"] .tag{background:#E9E4FF;color:#4C3DB8}body[data-role="coach"] .tag.s{background:#D9F2FF;color:#0E6A93}
+body[data-role="coach"] .chip{background:#EEF0FF;color:#3730A3}body[data-role="coach"] .bar i{background:linear-gradient(90deg,#8B5CF6,#38BDF8)}
+body[data-role="coach"] .fb{background:#F7F6FF;border-left-color:#7C6CF0}body[data-role="coach"] .pw.d{background:#C9C2FB}body[data-role="coach"] .pw.c{background:#38BDF8;box-shadow:0 0 0 4px #D6F1FD}
+body[data-role="coach"] .card{border-color:#E7E4F7}body[data-role="coach"] .mfa-opt.on{border-color:#7C6CF0;box-shadow:0 0 0 3px #E9E4FF;background:#F8F7FF}
+body[data-role="coach"] input:focus,body[data-role="coach"] select:focus,body[data-role="coach"] textarea:focus{border-color:#A5B4FC;box-shadow:0 0 0 3px #E0E7FF}
+/* admin: soft dark (dusky navy) with the photo faintly visible */
+body[data-role="admin"]{color-scheme:dark;--veil:radial-gradient(900px 600px at 90% -10%,rgba(45,212,191,.16),transparent 70%),radial-gradient(800px 560px at -10% 110%,rgba(255,181,71,.12),transparent 70%),linear-gradient(180deg,rgba(15,20,34,.88),rgba(19,25,42,.84));--ink:#E7ECF5;--mute:#A6B1C6;--line:#2F3A52;--card:rgba(29,37,57,.82);--bg:#141A2A;--btn:#14957F;--sage2:rgba(255,255,255,.06);--sh:0 1px 2px rgba(0,0,0,.25),0 12px 30px rgba(0,0,0,.28);color:var(--ink)}
+body[data-role="admin"] #bgfx{background:#141A2A}
+body[data-role="admin"] h1,body[data-role="admin"] h2,body[data-role="admin"] h3,body[data-role="admin"] .brand{color:#F3F6FB}
+body[data-role="admin"] a{color:#93C5FD}
+body[data-role="admin"] nav{background:rgba(18,24,40,.80);border-color:rgba(255,255,255,.07);box-shadow:4px 0 24px rgba(0,0,0,.25)}
+body[data-role="admin"] nav button.n{color:#D3DAE8}body[data-role="admin"] nav button.n:hover{background:rgba(255,255,255,.06)}
+body[data-role="admin"] nav button.n.on{background:linear-gradient(135deg,#14957F,#2F80ED);color:#fff;box-shadow:0 8px 22px rgba(20,149,127,.35)}
+body[data-role="admin"] .me{border-top-color:rgba(255,255,255,.08)}
+body[data-role="admin"] .card,body[data-role="admin"] .stat{background:var(--card);border-color:rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body[data-role="admin"] .stat .n{color:#F3F6FB!important}body[data-role="admin"] .stat .e{background:rgba(255,255,255,.08)!important}
+body[data-role="admin"] input,body[data-role="admin"] select,body[data-role="admin"] textarea{background:rgba(9,13,24,.55);color:var(--ink);border-color:#36425C}
+body[data-role="admin"] input:focus,body[data-role="admin"] select:focus,body[data-role="admin"] textarea:focus{border-color:#2DD4BF;box-shadow:0 0 0 3px rgba(45,212,191,.18)}
+body[data-role="admin"] option{background:#1E2640;color:#E7ECF5}
+body[data-role="admin"] button.b.g,body[data-role="admin"] label.b.g{background:rgba(255,255,255,.04);color:#CFE3FF;border-color:rgba(255,255,255,.16)}body[data-role="admin"] button.b.g:hover{background:rgba(255,255,255,.09)}
+body[data-role="admin"] .tag{background:rgba(255,181,71,.18);color:#FFD08A}body[data-role="admin"] .tag.s{background:rgba(45,212,191,.18);color:#7EE8D6}body[data-role="admin"] .tag.l{background:rgba(255,255,255,.08);color:#C9D2E3}
+body[data-role="admin"] .chip{background:rgba(59,130,246,.18);color:#BFD7FF}
+body[data-role="admin"] .bar{background:rgba(255,255,255,.10)}body[data-role="admin"] .bar i{background:linear-gradient(90deg,#2DD4BF,#3B82F6)}
+body[data-role="admin"] .fb{background:rgba(59,130,246,.10);border-left-color:#60A5FA}
+body[data-role="admin"] .notice{background:rgba(255,181,71,.12);border-color:rgba(255,181,71,.4)}
+body[data-role="admin"] .pw{background:rgba(255,255,255,.10)}body[data-role="admin"] .pw.d{background:#2F8F7B}body[data-role="admin"] .pw.c{background:#FFB547;box-shadow:0 0 0 4px rgba(255,181,71,.22)}
+body[data-role="admin"] .ring .t{stroke:rgba(255,255,255,.12)}body[data-role="admin"] .ring .lbl b{color:#F3F6FB}
+body[data-role="admin"] .ms:hover{background:rgba(255,255,255,.04)}
+body[data-role="admin"] .mfa-opt{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.10)}body[data-role="admin"] .mfa-opt.on{border-color:#2DD4BF;box-shadow:0 0 0 3px rgba(45,212,191,.15);background:rgba(45,212,191,.07)}
+body[data-role="admin"] .mfa-key{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:var(--ink)}
+body[data-role="admin"] .ini{background:linear-gradient(135deg,#FFD166,#FFB547);color:#3A2600}
+@media(max-width:760px){body[data-role="admin"] nav{background:rgba(18,24,40,.95)}body[data-role="coach"] nav{background:rgba(255,255,255,.96)}body[data-role="client"] nav{background:rgba(255,255,255,.96)}}
+.user-row .del{color:#B42318;border-color:#F3C9C2}.user-row .del:hover{background:#FDECEA}
+.user-row.armed{box-shadow:0 0 0 2px #E5533D,var(--sh)}
+.danger{margin-top:.9rem;padding:.9rem 1rem;border-radius:14px;background:#FDECEA;border:1px solid #F3B4AA;color:#5A1A12}.danger p{margin:.3rem 0 .8rem}
+body[data-role="admin"] .user-row .del{color:#FF9B8A;border-color:rgba(255,155,138,.35)}body[data-role="admin"] .user-row .del:hover{background:rgba(255,155,138,.10)}
+body[data-role="admin"] .danger{background:rgba(229,83,61,.14);border-color:rgba(255,155,138,.45);color:#FFD9D2}
 </style></head><body>
 <noscript>YoPaws Training needs JavaScript to run.</noscript>
-<div id="app"></div><div id="toast" role="status" aria-live="polite"></div><div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" data-a="lbx" aria-label="Close">✕</button><button class="pv" data-a="lbp" aria-label="Previous photo">‹</button><img id="lbimg" alt=""><button class="nx" data-a="lbn" aria-label="Next photo">›</button></div>
+<div id="app"></div><div id="toast" role="status" aria-live="polite"></div><div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" data-a="lbx" aria-label="Close">✕</button><button class="pv" data-a="lbp" aria-label="Previous photo">‹</button><img id="lbimg" alt=""><button class="nx" data-a="lbn" aria-label="Next photo">›</button></div><div id="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
@@ -468,9 +527,15 @@ V.queue=()=>{
   const q=S.logs.filter(l=>!(l.feedback||[]).length).sort((a,b)=>a.log_date.localeCompare(b.log_date));
   return `<h1>Review queue</h1>`+(q.map(l=>logCard(l,1,1)).join('')||'<div class="card">Nothing awaiting review. 🎉</div>');
 };
-V.users=()=>`<h1>Users</h1><p class="mute">New people sign up as clients. Promote coaches and administrators here. You cannot change your own role.</p>`
-  +Object.values(S.profiles).sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(p=>`<div class="card"><div class="row sp"><div><b>${esc(p.full_name||'(no name)')}</b><div class="mute">${esc(p.email)}</div></div>
-  <select data-role="${p.id}" style="width:auto" aria-label="Role for ${esc(p.full_name)}" ${p.id===S.me.id?'disabled':''}>${['client','coach','admin'].map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('')}</select></div></div>`).join('');
+V.users=()=>{
+  const ps=Object.values(S.profiles).sort((a,b)=>(a.full_name||'').localeCompare(b.full_name||''));
+  return `<div class="page-head"><div><h1>Users</h1><p>${ps.length} account${ps.length===1?'':'s'}. New people sign up as clients; promote coaches and administrators here.</p></div></div>`
+  +ps.map(p=>{const self=p.id===S.me.id,dogs=S.dogs.filter(d=>d.handler_id===p.id),armed=S.delArm===p.id;
+  return `<div class="card user-row ${armed?'armed':''}"><div class="row sp"><div class="row" style="gap:.8rem"><div class="ini">${esc(initials(p.full_name||p.email))}</div><div><b>${esc(p.full_name||'(no name)')}</b>${self?' <span class="tag l">You</span>':''}<div class="mute">${esc(p.email)}${dogs.length?' · 🐕 '+dogs.map(d=>esc(d.name)).join(', '):''}</div></div></div>
+  <div class="row"><select data-role="${p.id}" style="width:auto" aria-label="Role for ${esc(p.full_name)}" ${self?'disabled':''}>${['client','coach','admin'].map(r=>`<option ${p.role===r?'selected':''}>${r}</option>`).join('')}</select>
+  ${self?'':armed?'':`<button class="b g sm del" data-a="delarm" data-i="${p.id}">🗑️ Delete account</button>`}</div></div>
+  ${armed?`<div class="danger"><b>Permanently delete ${esc(p.full_name||p.email)}?</b><p>This removes their sign-in, profile${dogs.length?`, ${dogs.length} dog${dogs.length>1?'s':''} and all ${esc(dogs.map(d=>d.name).join(', '))}’s logs, photos, videos and feedback`:' and any feedback they wrote'}. It can’t be undone.</p><div class="row"><button class="b d" data-a="deluser" data-i="${p.id}">Yes, delete permanently</button><button class="b g" data-a="delcancel">Cancel</button></div></div>`:''}</div>`}).join('');
+};
 V.dogsadmin=()=>{
   const coaches=Object.values(S.profiles).filter(p=>p.role==='coach'||p.role==='admin');
   return `<h1>Teams</h1>`+(S.dogs.map(d=>`<div class="card"><div class="row sp"><h3>${esc(d.name)} (${esc(nm(d.handler_id))})</h3><span class="mute">${logsOf(d.id).length} logs · ${(usedBytes(d.id)/1048576).toFixed(1)} MB used</span></div>
@@ -556,7 +621,12 @@ const consentScreen=()=>`<div class="login"><div class="brand"><span class="logo
 const addDogScreen=()=>`<div class="login"><div class="welcome-pic" style="${bg(PIC.golden,900)}"></div><h1 style="text-align:center">Add your assistance dog</h1><p class="mute" style="text-align:center">Tell us about your dog to set up your five-stage training program.</p><form class="card" id="dogform" novalidate><label class="f" for="ndn">Dog’s name</label><input id="ndn" maxlength="40"><label class="f" for="ndb">Breed</label><input id="ndb" maxlength="60"><label class="f" for="nda">Age (e.g. 2 years)</label><input id="nda" maxlength="30"><button class="b" type="submit" style="margin-top:.8rem">Continue</button></form><button class="b g" data-a="out">Sign out</button></div>`;
 
 /* ---------- render ---------- */
-function render(){
+const ROLE_BG={client:[PIC.golden,PIC.goldgrass,PIC.lab],coach:[PIC.labs,PIC.walk,PIC.labrest],admin:[PIC.shepherd,PIC.harness,PIC.lab2]};
+function roleBg(r){const b=document.body;if(!r||!ROLE_BG[r]){b.removeAttribute('data-role');b.classList.remove('has-bg');return}
+  if(b.dataset.role===r&&b.classList.contains('has-bg'))return;b.dataset.role=r;b.classList.add('has-bg');
+  const ls=document.querySelectorAll('#bgfx i');ROLE_BG[r].forEach((id,k)=>{if(ls[k])ls[k].style.setProperty('--img',`url('${px(id,1600)}')`)})}
+function render(){renderView();roleBg(document.querySelector('#app > nav')?role():null)}
+function renderView(){
   const a=$('#app');
   if(!sb){a.innerHTML=setupScreen();return}
   if(!S.session){a.innerHTML=authScreen();return}
@@ -665,6 +735,15 @@ document.addEventListener('click',async e=>{
       S.mfaGate=null;S.vchal=null;toast('✅ Verified')}
     else if(d.a==='mfaoff'){if(!sure('mfaoff'))return;for(const f of S.factors||[])await sb.auth.mfa.unenroll({factorId:f.id});await sb.auth.refreshSession();await mfaRefresh();toast('📧 You’ll now get sign-in codes by email');render()}
     else if(d.a==='otpsend'){await sendEmailCode(true)}
+    else if(d.a==='delarm'){S.delArm=d.i;render()}
+    else if(d.a==='delcancel'){S.delArm=null;render()}
+    else if(d.a==='deluser'){if(!isAdmin()||d.i===S.me.id)return;const who=S.profiles[d.i];t.disabled=true;
+      const dogIds=S.dogs.filter(x=>x.handler_id===d.i).map(x=>x.id);
+      const paths=[...S.dogs.filter(x=>dogIds.includes(x.id)&&x.photo_path).map(x=>x.photo_path),...S.logs.filter(l=>dogIds.includes(l.dog_id)).flatMap(l=>(l.log_media||[]).map(m=>m.path))];
+      for(let k=0;k<paths.length;k+=100){const {error}=await sb.storage.from(BUCKET).remove(paths.slice(k,k+100));if(error)throw error}
+      const {error}=await sb.rpc('admin_delete_user',{target:d.i});
+      if(error){t.disabled=false;throw new Error(/function|schema cache/i.test(error.message)?'Account deletion isn’t set up yet: run admin_users.sql in Supabase.':error.message)}
+      S.delArm=null;await loadAll();toast('🗑️ '+((who&&who.full_name)||'Account')+' was deleted');render()}
     else if(d.a==='smsstart'){if(!SMS_ON())return;const phone=($('#smsn').value||'').replace(/[^\d+]/g,'');if(!/^\+\d{8,15}$/.test(phone)){toast('Enter your mobile with country code, e.g. +61412345678.',true);return}
       const {data,error}=await sb.auth.mfa.enroll({factorType:'phone',phone,friendlyName:'YoPaws phone '+Date.now()});if(error)throw error;
       const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:data.id});if(e1)throw e1;S.penrol={id:data.id,challengeId:c.id,phone};render()}
