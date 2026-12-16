@@ -275,6 +275,33 @@ body[data-role="admin"] .ini{background:linear-gradient(135deg,#FFD166,#FFB547);
 .danger{margin-top:.9rem;padding:.9rem 1rem;border-radius:14px;background:#FDECEA;border:1px solid #F3B4AA;color:#5A1A12}.danger p{margin:.3rem 0 .8rem}
 body[data-role="admin"] .user-row .del{color:#FF9B8A;border-color:rgba(255,155,138,.35)}body[data-role="admin"] .user-row .del:hover{background:rgba(255,155,138,.10)}
 body[data-role="admin"] .danger{background:rgba(229,83,61,.14);border-color:rgba(255,155,138,.45);color:#FFD9D2}
+/* ===== v5: background photos more visible, content on frosted panels ===== */
+body[data-role="client"]{--veil:radial-gradient(900px 560px at 88% -8%,rgba(255,190,110,.32),transparent 70%),radial-gradient(700px 520px at -8% 108%,rgba(255,160,120,.16),transparent 70%),linear-gradient(180deg,rgba(255,251,245,.70),rgba(255,246,236,.62))}
+body[data-role="coach"]{--veil:radial-gradient(900px 560px at 90% -10%,rgba(139,92,246,.16),transparent 70%),radial-gradient(800px 520px at -10% 110%,rgba(56,189,248,.14),transparent 70%),linear-gradient(180deg,rgba(248,247,255,.72),rgba(243,246,255,.64))}
+body[data-role="admin"]{--veil:radial-gradient(900px 600px at 90% -10%,rgba(45,212,191,.12),transparent 70%),linear-gradient(180deg,rgba(13,18,31,.58),rgba(17,23,40,.50));--card:rgba(22,29,47,.84)}
+body[data-role="admin"] #bgfx i{filter:brightness(1.18) saturate(1.12)}
+body.has-bg .card,body.has-bg .stat{backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1)}
+body[data-role="client"] .card,body[data-role="coach"] .card{background:rgba(255,255,255,.90)}
+body[data-role="client"] .stat,body[data-role="coach"] .stat{opacity:.97}
+body.has-bg nav{backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+body[data-role="client"] nav{background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,247,236,.76))}
+body[data-role="coach"] nav{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(241,239,255,.78))}
+body[data-role="admin"] nav{background:rgba(14,19,33,.74)}
+/* headings that sit directly on the photo get a soft glow */
+body[data-role="client"] .page-head,body[data-role="client"] .section-title,body[data-role="client"] main>h1,body[data-role="coach"] .page-head,body[data-role="coach"] .section-title,body[data-role="coach"] main>h1{text-shadow:0 1px 2px rgba(255,255,255,.9),0 0 18px rgba(255,255,255,.95)}
+body[data-role="client"] .page-head p,body[data-role="coach"] .page-head p{color:#2F3F46}
+body[data-role="admin"] .page-head,body[data-role="admin"] .section-title,body[data-role="admin"] main>h1,body[data-role="admin"] main>p.mute{text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 18px rgba(0,0,0,.65)}
+body[data-role="admin"] .page-head p,body[data-role="admin"] main>p.mute{color:#DCE3F0}
+/* sign-in: lighter tint so more of the photo shows */
+.auth .art{background:linear-gradient(165deg,rgba(15,94,87,.62),rgba(47,128,237,.30) 60%,rgba(255,122,89,.30)),var(--img) center/cover}
+.auth .art h1,.auth .art p{text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.auth .feat div{background:rgba(10,30,36,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@media(max-width:760px){body[data-role="admin"] nav{background:rgba(14,19,33,.92)}}
+.nav-pic{position:relative;height:138px;border-radius:16px;overflow:hidden;margin:.4rem .15rem .6rem;background:var(--img) center/cover;box-shadow:0 8px 22px rgba(16,42,52,.16);border:2px solid rgba(255,255,255,.7)}
+.nav-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nav-pic span{position:absolute;left:0;right:0;bottom:0;padding:1.4rem .8rem .55rem;font-size:.85rem;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));text-shadow:0 1px 3px rgba(0,0,0,.5)}
+body[data-role="admin"] .nav-pic{border-color:rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+@media(max-height:760px){.nav-pic{height:96px}}
 </style></head><body>
 <noscript>YoPaws Training needs JavaScript to run.</noscript>
 <div id="app"></div><div id="toast" role="status" aria-live="polite"></div><div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" data-a="lbx" aria-label="Close">✕</button><button class="pv" data-a="lbp" aria-label="Previous photo">‹</button><img id="lbimg" alt=""><button class="nx" data-a="lbn" aria-label="Next photo">›</button></div><div id="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -625,6 +652,10 @@ const ROLE_BG={client:[PIC.golden,PIC.goldgrass,PIC.lab],coach:[PIC.labs,PIC.wal
 function roleBg(r){const b=document.body;if(!r||!ROLE_BG[r]){b.removeAttribute('data-role');b.classList.remove('has-bg');return}
   if(b.dataset.role===r&&b.classList.contains('has-bg'))return;b.dataset.role=r;b.classList.add('has-bg');
   const ls=document.querySelectorAll('#bgfx i');ROLE_BG[r].forEach((id,k)=>{if(ls[k])ls[k].style.setProperty('--img',`url('${px(id,1600)}')`)})}
+function navPic(){const r=role(),d=r==='client'?myDogs()[0]:null;
+  const cap=d?`🐾 ${esc(d.name)}`:r==='coach'?'🐾 Every session counts':r==='admin'?'🐾 Supporting every team':'🐾 YoPaws';
+  const stock={client:PIC.goldgrass,coach:PIC.lab,admin:PIC.harness}[r]||PIC.lab;
+  return `<div class="nav-pic hide" style="${bg(stock,500)}">${d&&d.photo_path?`<img data-sp="${esc(d.photo_path)}" alt="">`:''}<span>${cap}</span></div>`}
 function render(){renderView();roleBg(document.querySelector('#app > nav')?role():null)}
 function renderView(){
   const a=$('#app');
@@ -639,7 +670,7 @@ function renderView(){
   if(role()==='client'&&!myDogs().length){a.innerHTML=addDogScreen();return}
   const nav=NAV[role()]||NAV.client;
   if(!V[S.v]||(!nav.some(n=>n[0]===S.v)&&S.v!=='team'))S.v=nav[0][0];
-  a.innerHTML=`<nav aria-label="Main"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div>${nav.map(n=>`<button class="n ${n[0]===S.v||(S.v==='team'&&n[0]==='overview')?'on':''}" data-v="${n[0]}" ${n[0]===S.v?'aria-current="page"':''}><span class="ic" aria-hidden="true">${ICON[n[0]]||'•'}</span>${n[1]}</button>`).join('')}<div style="flex:1" class="hide"></div><div class="me"><div class="ini">${esc(initials(S.me.full_name))}</div><div class="who"><b>${esc(S.me.full_name||S.me.email)}</b><span>${esc(role())}</span></div></div><button class="n" data-a="out"><span class="ic" aria-hidden="true">🚪</span>Sign out</button></nav><main>${V[S.v]()}</main>`;
+  a.innerHTML=`<nav aria-label="Main"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div>${nav.map(n=>`<button class="n ${n[0]===S.v||(S.v==='team'&&n[0]==='overview')?'on':''}" data-v="${n[0]}" ${n[0]===S.v?'aria-current="page"':''}><span class="ic" aria-hidden="true">${ICON[n[0]]||'•'}</span>${n[1]}</button>`).join('')}<div style="flex:1" class="hide"></div>${navPic()}<div class="me"><div class="ini">${esc(initials(S.me.full_name))}</div><div class="who"><b>${esc(S.me.full_name||S.me.email)}</b><span>${esc(role())}</span></div></div><button class="n" data-a="out"><span class="ic" aria-hidden="true">🚪</span>Sign out</button></nav><main>${V[S.v]()}</main>`;
   if(S.v==='newlog')evPaint();
   hydrate();afterRender();
 }
