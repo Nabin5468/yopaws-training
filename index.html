@@ -209,6 +209,10 @@ button.b.g,label.b.g{background:#fff;color:#0F5E57;border:1px solid #D5E5E0}butt
 .banner{background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.95) 55%),var(--img) center 35%/cover;align-items:flex-end;min-height:260px}}
 @media(max-width:760px){nav{background:rgba(255,255,255,.96);border-top:1px solid #DCEBE6}nav button.n.on{background:linear-gradient(135deg,#14957F,#2FA78F);color:#fff}#toast{color:#fff}}
 #toast{background:#123F45;color:#fff}
+.mfa-steps{padding-left:1.2rem;margin:.4rem 0 1rem}.mfa-steps li{margin:.7rem 0}
+.mfa-qr{background:#fff;border:1px solid var(--line);border-radius:16px;padding:.7rem;display:block;width:fit-content;margin:.6rem 0 .5rem}.mfa-qr img{display:block}
+.mfa-key{display:block;font:600 .95rem ui-monospace,Consolas,monospace;letter-spacing:.08em;background:#F1F6F8;border:1px dashed #C9D8DD;border-radius:10px;padding:.5rem .7rem;margin-top:.3rem;word-break:break-all}
+.mfa-code{font:700 1.5rem ui-monospace,Consolas,monospace;letter-spacing:.35em;text-align:center;max-width:240px;margin-top:.5rem}
 </style></head><body>
 <noscript>YoPaws Training needs JavaScript to run.</noscript>
 <div id="app"></div><div id="toast" role="status" aria-live="polite"></div><div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><button class="x" data-a="lbx" aria-label="Close">✕</button><button class="pv" data-a="lbp" aria-label="Previous photo">‹</button><img id="lbimg" alt=""><button class="nx" data-a="lbn" aria-label="Next photo">›</button></div>
@@ -319,7 +323,9 @@ async function boot(){
   S.booted=true;
   if(!S.session){S.me=null;render();return}
   if(S.recovery){render();return}
-  try{await loadAll()}catch(e){S.err=(e&&e.message)||'Could not load your data.'}
+  try{const {data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){S.mfaGate='verify';render();return}}catch(e){}
+  S.mfaGate=null;
+  try{await loadAll();await mfaRefresh();if(MFA_REQUIRED.includes(role())&&!S.factors.length)S.mfaGate='enrol'}catch(e){S.err=(e&&e.message)||'Could not load your data.'}
   render();
 }
 
@@ -466,6 +472,7 @@ V.dogsadmin=()=>{
 };
 V.settings=()=>`<h1>Settings & privacy</h1><div class="card"><h3>Profile</h3><p class="mute">${esc(S.me.email)} · ${esc(role())}</p><label class="f" for="sn">Your name</label><input id="sn" value="${esc(S.me.full_name)}" maxlength="80"><button class="b" style="margin-top:.6rem" data-a="savename">Save name</button></div>
   <div class="card"><h3>Password</h3><label class="f" for="np">New password (8+ characters)</label><input id="np" type="password" autocomplete="new-password"><button class="b" style="margin-top:.6rem" data-a="setpw">Change password</button></div>
+  ${mfaCard()}
   <div class="card"><h3>Privacy</h3><p>Consent given on ${esc(fmtDate(S.me.consent_at))}. Your logs and evidence are private to you and your assigned coach.</p>
   <div class="row"><button class="b g" data-a="export">Download my data</button>${role()==='client'&&myDogs().length?'<button class="b d" data-a="delete">Delete my training data</button>':''}</div>
   <p class="mute">To close your account completely, ask the YoPaws administrator.</p></div>`;
@@ -474,6 +481,24 @@ const NAV={client:[['home','Home'],['program','Program'],['newlog','New log'],['
   coach:[['overview','Overview'],['queue','Review queue'],['settings','Settings']],
   admin:[['overview','Overview'],['queue','Review queue'],['users','Users'],['dogsadmin','Teams'],['settings','Settings']]};
 
+/* ---------- two-step verification ---------- */
+const MFA_REQUIRED=['admin','coach'];
+async function mfaRefresh(){try{const {data}=await sb.auth.mfa.listFactors();S.factors=((data&&data.totp)||[]).filter(f=>f.status==='verified')}catch(e){S.factors=[]}}
+const qrSrc=q=>{q=String(q||'');const m=q.match(/^data:image\/svg\+xml;(?:charset=)?utf-?8,([\s\S]*)$/i);let raw=m?m[1]:(q.startsWith('data:')?null:q);if(raw===null)return q;try{if(/^%3C/i.test(raw))raw=decodeURIComponent(raw)}catch(e){}return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw)};
+function mfaEnrolBlock(){
+  if(!S.enrol)return `<button class="b" data-a="mfastart">🔐 Set up two-step verification</button>`;
+  return `<ol class="mfa-steps"><li><b>Install an authenticator app</b> on your phone, such as Google Authenticator, Microsoft Authenticator or Authy.</li>
+  <li><b>Scan this QR code</b> with the app.<div class="mfa-qr"><img src="${esc(qrSrc(S.enrol.qr))}" alt="QR code for your authenticator app" width="184" height="184"></div><span class="mute">Can’t scan it? Enter this key in the app instead:</span><code class="mfa-key">${esc(S.enrol.secret||'')}</code></li>
+  <li><b>Enter the 6-digit code</b> the app shows.<input id="mfae" class="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"></li></ol>
+  <div class="row"><button class="b" data-a="mfaconfirm">✅ Turn on two-step verification</button><button class="b g" data-a="mfacancel">Cancel</button></div>`;
+}
+function mfaCard(){
+  const on=(S.factors||[]).length,req=MFA_REQUIRED.includes(role());
+  return `<div class="card"><h3>🔐 Two-step verification</h3>${on?`<p><span class="tag s">✓ On</span> When you sign in, you’ll also enter a 6-digit code from your authenticator app.</p>${req?'<p class="mute">Required for administrators and coaches, so it can’t be turned off.</p>':'<button class="b g" data-a="mfaoff">Turn off two-step verification</button>'}`
+  :`<p>Protect your account with a 6-digit code from an authenticator app, as well as your password.${req?' <b>Required for your role.</b>':''}</p>${mfaEnrolBlock()}`}</div>`;
+}
+const mfaVerifyScreen=()=>`<div class="login"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h1>🔐 Two-step verification</h1><div class="card"><p>Open your authenticator app and enter the 6-digit code for <b>YoPaws</b>.</p><input id="mfac" class="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><div class="row" style="margin-top:1rem"><button class="b" data-a="mfaverify" style="flex:1;justify-content:center">Verify</button><button class="b g" data-a="out">Sign out</button></div><p class="mute" style="margin-top:.8rem">Lost your phone? Ask the YoPaws administrator to reset two-step verification for your account.</p></div></div>`;
+const mfaEnrolScreen=()=>`<div class="login" style="max-width:520px"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h1>🔐 Secure your account</h1><div class="card"><p>As ${role()==='admin'?'an administrator':'a coach'} you can see other people’s training records, so two-step verification is required. It takes about a minute.</p>${mfaEnrolBlock()}<p style="margin-top:1rem"><button class="b g sm" data-a="out">Sign out</button></p></div></div>`;
 /* ---------- screens before the app ---------- */
 function setupScreen(){return `<div class="login"><div class="brand" style="font-size:2rem">🐾 YoPaws</div><h1>Setup needed</h1><div class="card"><p>This app is not connected to a database yet.</p><ol><li>Create a Supabase project and run <b>supabase/schema.sql</b> in its SQL Editor.</li><li>Open <b>config.js</b> and paste in your project URL and anon key.</li><li>Reload this page.</li></ol><p class="mute">Full steps are in README.md.</p></div></div>`}
 function authScreen(){
@@ -500,8 +525,10 @@ function render(){
   if(!sb){a.innerHTML=setupScreen();return}
   if(!S.session){a.innerHTML=authScreen();return}
   if(S.recovery){a.innerHTML=recoveryScreen();return}
+  if(S.mfaGate==='verify'){a.innerHTML=mfaVerifyScreen();setTimeout(()=>{const x=$('#mfac');if(x)x.focus()},0);return}
   if(S.err||!S.me){a.innerHTML=errorScreen();return}
   if(!S.me.consent_at){a.innerHTML=consentScreen();return}
+  if(S.mfaGate==='enrol'){a.innerHTML=mfaEnrolScreen();return}
   if(role()==='client'&&!myDogs().length){a.innerHTML=addDogScreen();return}
   const nav=NAV[role()]||NAV.client;
   if(!V[S.v]||(!nav.some(n=>n[0]===S.v)&&S.v!=='team'))S.v=nav[0][0];
@@ -588,6 +615,17 @@ document.addEventListener('click',async e=>{
     else if(d.a==='openteam'){S.sel=d.t;S.v='team';render();scrollTo(0,0)}
     else if(d.a==='savedog'){const n=$('#dn').value.trim();if(!n){toast('Name is required.',true);return}const r=await sb.from('dogs').update({name:n,breed:$('#db').value.trim(),age_text:$('#da').value.trim()}).eq('id',dog().id);if(r.error)throw r.error;await reload();toast('Details saved')}
     else if(d.a==='savename'){const n=$('#sn').value.trim();if(!n){toast('Name is required.',true);return}const r=await sb.from('profiles').update({full_name:n}).eq('id',S.me.id);if(r.error)throw r.error;await reload();toast('Name saved')}
+    else if(d.a==='mfastart'){const {data:l}=await sb.auth.mfa.listFactors();for(const f of ((l&&l.all)||[]).filter(f=>f.factor_type==='totp'&&f.status!=='verified'))await sb.auth.mfa.unenroll({factorId:f.id});
+      const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'YoPaws '+new Date().toISOString().slice(0,16)});if(error)throw error;S.enrol={id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};render();setTimeout(()=>{const x=$('#mfae');if(x)x.scrollIntoView({block:'center'})},50)}
+    else if(d.a==='mfacancel'){if(S.enrol){try{await sb.auth.mfa.unenroll({factorId:S.enrol.id})}catch(e){}}S.enrol=null;render()}
+    else if(d.a==='mfaconfirm'){const code=($('#mfae').value||'').replace(/\D/g,'');if(code.length!==6){toast('Enter the 6-digit code from your app.',true);return}
+      const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:S.enrol.id});if(e1)throw e1;const {error:e2}=await sb.auth.mfa.verify({factorId:S.enrol.id,challengeId:c.id,code});if(e2){toast('That code didn’t match. Check the time on your phone and try the newest code.',true);return}
+      S.enrol=null;await mfaRefresh();S.mfaGate=null;toast('🔐 Two-step verification is on');celebrate();render()}
+    else if(d.a==='mfaverify'){const code=($('#mfac').value||'').replace(/\D/g,'');if(code.length!==6){toast('Enter the 6-digit code from your app.',true);return}
+      const {data:l,error:le}=await sb.auth.mfa.listFactors();if(le)throw le;const f=((l&&l.totp)||[])[0];if(!f){S.mfaGate=null;boot();return}
+      const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:f.id});if(e1)throw e1;const {error:e2}=await sb.auth.mfa.verify({factorId:f.id,challengeId:c.id,code});if(e2){toast('That code didn’t match. Try the newest code in your app.',true);$('#mfac').select();return}
+      S.mfaGate=null;toast('✅ Verified')}
+    else if(d.a==='mfaoff'){if(MFA_REQUIRED.includes(role()))return;if(!sure('mfaoff'))return;for(const f of S.factors||[])await sb.auth.mfa.unenroll({factorId:f.id});await sb.auth.refreshSession();await mfaRefresh();toast('Two-step verification is off');render()}
     else if(d.a==='setpw'){const p=$('#np').value;if(p.length<8){toast('Password must be at least 8 characters.',true);return}const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;$('#np').value='';toast('Password changed')}
     else if(d.a==='export')await exportData();
     else if(d.a==='delete'){if(sure('del')){await deleteMyData();await reload();toast('Your training data was deleted')}}
@@ -626,6 +664,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('input',e=>{if(['fd','fm','fe','fo'].includes(e.target.id))chk();else if(e.target.id==='hs'){S.hq=e.target.value;const c=e.target.selectionStart;render();const x=$('#hs');if(x){x.focus();x.setSelectionRange(c,c)}}});
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')closeLB()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target&&e.target.id;const b=id==='mfac'?document.querySelector('[data-a="mfaverify"]'):id==='mfae'?document.querySelector('[data-a="mfaconfirm"]'):null;if(b){e.preventDefault();b.click()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='zoom')e.target.click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.session&&S.me&&S.v!=='newlog'&&!S.busy&&Date.now()-S.loadedAt>60000&&!(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)))reload()});
 
