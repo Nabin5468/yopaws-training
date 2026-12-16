@@ -212,6 +212,9 @@ button.b.g,label.b.g{background:#fff;color:#0F5E57;border:1px solid #D5E5E0}butt
 .mfa-steps{padding-left:1.2rem;margin:.4rem 0 1rem}.mfa-steps li{margin:.7rem 0}
 .mfa-qr{background:#fff;border:1px solid var(--line);border-radius:16px;padding:.7rem;display:block;width:fit-content;margin:.6rem 0 .5rem}.mfa-qr img{display:block}
 .mfa-key{display:block;font:600 .95rem ui-monospace,Consolas,monospace;letter-spacing:.08em;background:#F1F6F8;border:1px dashed #C9D8DD;border-radius:10px;padding:.5rem .7rem;margin-top:.3rem;word-break:break-all}
+.mfa-opts{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.6rem 0 1rem}.mfa-opt{display:flex;gap:.7rem;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:.8rem;background:#FBFDFC}.mfa-opt.on{border-color:#14957F;box-shadow:0 0 0 3px #D3F1E7;background:#F3FBF8}.mfa-opt .em{font-size:1.5rem}.mfa-opt p{margin:.2rem 0 0}
+.mfa-opts.three{grid-template-columns:repeat(3,1fr)}.mfa-opt.off{opacity:.7}
+@media(max-width:900px){.mfa-opts,.mfa-opts.three{grid-template-columns:1fr}}
 .mfa-code{font:700 1.5rem ui-monospace,Consolas,monospace;letter-spacing:.35em;text-align:center;max-width:240px;margin-top:.5rem}
 </style></head><body>
 <noscript>YoPaws Training needs JavaScript to run.</noscript>
@@ -323,9 +326,14 @@ async function boot(){
   S.booted=true;
   if(!S.session){S.me=null;render();return}
   if(S.recovery){render();return}
-  try{const {data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){S.mfaGate='verify';render();return}}catch(e){}
+  let a=null;try{a=(await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data}catch(e){}
+  if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){S.mfaGate='verify';
+    try{const {data:l}=await sb.auth.mfa.listFactors();const all=((l&&l.all)||[]).filter(f=>f.status==='verified');S.vfactor=all.find(f=>f.factor_type==='totp')||all[0]||null;
+      if(S.vfactor&&S.vfactor.factor_type==='phone'&&!S.vchal){const {data:c,error}=await sb.auth.mfa.challenge({factorId:S.vfactor.id});if(!error)S.vchal=c.id}}catch(e){}
+    render();return}
+  if(!(a&&a.currentLevel==='aal2')&&!emailVerifiedSession()){S.mfaGate='email';render();if(!S.otpSentAt)sendEmailCode(false);return}
   S.mfaGate=null;
-  try{await loadAll();await mfaRefresh();if(MFA_REQUIRED.includes(role())&&!S.factors.length)S.mfaGate='enrol'}catch(e){S.err=(e&&e.message)||'Could not load your data.'}
+  try{await loadAll();await mfaRefresh()}catch(e){S.err=(e&&e.message)||'Could not load your data.'}
   render();
 }
 
@@ -482,8 +490,22 @@ const NAV={client:[['home','Home'],['program','Program'],['newlog','New log'],['
   admin:[['overview','Overview'],['queue','Review queue'],['users','Users'],['dogsadmin','Teams'],['settings','Settings']]};
 
 /* ---------- two-step verification ---------- */
-const MFA_REQUIRED=['admin','coach'];
-async function mfaRefresh(){try{const {data}=await sb.auth.mfa.listFactors();S.factors=((data&&data.totp)||[]).filter(f=>f.status==='verified')}catch(e){S.factors=[]}}
+const MFA_REQUIRED=[];
+/* second step by email: the session must have been started with an emailed code or link */
+const EMAIL_AMR=['otp','magiclink','email/signup','recovery','invite','email_change'];
+function jwtClaims(){try{const t=S.session&&S.session.access_token;return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return {}}}
+function emailVerifiedSession(){const amr=jwtClaims().amr||[];return amr.some(x=>EMAIL_AMR.includes(x&&x.method))}
+const maskEmail=e=>{const [u,d]=String(e||'').split('@');return d?u.slice(0,2)+'•••@'+d:e};
+async function sendEmailCode(manual){const email=S.session&&S.session.user&&S.session.user.email;if(!email)return;
+  if(S.otpSentAt&&Date.now()-S.otpSentAt<60000){if(manual)toast('Please wait a minute before asking for another code.',true);return}
+  S.otpSentAt=Date.now();S.otpErr='';render();
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+  if(error){S.otpErr=/rate|limit|429/i.test(error.message||'')?'Too many emails have been sent. Wait a while, then press “Send a new code”.':error.message;S.otpSentAt=0;render()}
+  else if(manual)toast('📧 New code sent')}
+async function mfaRefresh(){try{const {data}=await sb.auth.mfa.listFactors();S.factors=((data&&data.all)||[...((data&&data.totp)||[]),...((data&&data.phone)||[])]).filter(f=>f.status==='verified')}catch(e){S.factors=[]}}
+const SMS_ON=()=>!!(cfg&&cfg.SMS_MFA);
+const factorKind=()=>{const f=(S.factors||[])[0];return f?(f.factor_type==='phone'?'phone':'totp'):'email'};
+const maskPhone=p=>{p=String(p||'');return p.length>4?'••• '+p.slice(-4):p};
 const qrSrc=q=>{q=String(q||'');const m=q.match(/^data:image\/svg\+xml;(?:charset=)?utf-?8,([\s\S]*)$/i);let raw=m?m[1]:(q.startsWith('data:')?null:q);if(raw===null)return q;try{if(/^%3C/i.test(raw))raw=decodeURIComponent(raw)}catch(e){}return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw)};
 function mfaEnrolBlock(){
   if(!S.enrol)return `<button class="b" data-a="mfastart">🔐 Set up two-step verification</button>`;
@@ -493,11 +515,25 @@ function mfaEnrolBlock(){
   <div class="row"><button class="b" data-a="mfaconfirm">✅ Turn on two-step verification</button><button class="b g" data-a="mfacancel">Cancel</button></div>`;
 }
 function mfaCard(){
-  const on=(S.factors||[]).length,req=MFA_REQUIRED.includes(role());
-  return `<div class="card"><h3>🔐 Two-step verification</h3>${on?`<p><span class="tag s">✓ On</span> When you sign in, you’ll also enter a 6-digit code from your authenticator app.</p>${req?'<p class="mute">Required for administrators and coaches, so it can’t be turned off.</p>':'<button class="b g" data-a="mfaoff">Turn off two-step verification</button>'}`
-  :`<p>Protect your account with a 6-digit code from an authenticator app, as well as your password.${req?' <b>Required for your role.</b>':''}</p>${mfaEnrolBlock()}`}</div>`;
+  const on=(S.factors||[]).length;
+  const k=factorKind(),cur='<span class="tag s">Current</span>';
+  const ph=(S.factors||[]).find(f=>f.factor_type==='phone');
+  const smsBlock=!SMS_ON()?`<p class="mute" style="margin:.4rem 0 0">Not switched on yet: text messages need Supabase’s paid phone add-on and an SMS provider.</p>`
+    :S.penrol?`<label class="f" for="smsc">Enter the code we texted to ${esc(maskPhone(S.penrol.phone))}</label><input id="smsc" class="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"><div class="row" style="margin-top:.5rem"><button class="b sm" data-a="smsconfirm">Confirm</button><button class="b g sm" data-a="smscancel">Cancel</button></div>`
+    :k==='phone'?'':`<label class="f" for="smsn">Mobile number (with country code)</label><input id="smsn" type="tel" autocomplete="tel" placeholder="+61 4xx xxx xxx"><button class="b sm" style="margin-top:.5rem" data-a="smsstart">📲 Text me a code</button>`;
+  return `<div class="card"><h3>🔐 Two-step verification</h3><p>Every sign-in needs your password <b>and</b> a code. Choose how you’d like to receive it.</p>
+  <div class="mfa-opts three"><div class="mfa-opt ${k==='email'?'on':''}"><span class="em">📧</span><div><b>Email code</b> ${k==='email'?cur:''}<p class="mute">A code is emailed to ${esc(maskEmail(S.me.email))} each time you sign in.</p>${k!=='email'?'<button class="b g sm" style="margin-top:.5rem" data-a="mfaoff">Use email codes</button>':''}</div></div>
+  <div class="mfa-opt ${k==='totp'?'on':''}"><span class="em">📱</span><div><b>Authenticator app</b> ${k==='totp'?cur:'<span class="tag">Most secure</span>'}<p class="mute">A 6-digit code from Google Authenticator, Microsoft Authenticator or Authy.</p></div></div>
+  <div class="mfa-opt ${k==='phone'?'on':''} ${SMS_ON()?'':'off'}"><span class="em">💬</span><div><b>Text message</b> ${k==='phone'?cur:''}<p class="mute">${ph?'Codes are texted to '+esc(maskPhone(ph.phone)):'A code is texted to your mobile each time you sign in.'}</p>${smsBlock}</div></div></div>
+  ${k==='totp'?'':(k==='email'&&!S.penrol?mfaEnrolBlock().replace('🔐 Set up two-step verification','📱 Set up an authenticator app'):'')}</div>`;
 }
-const mfaVerifyScreen=()=>`<div class="login"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h1>🔐 Two-step verification</h1><div class="card"><p>Open your authenticator app and enter the 6-digit code for <b>YoPaws</b>.</p><input id="mfac" class="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><div class="row" style="margin-top:1rem"><button class="b" data-a="mfaverify" style="flex:1;justify-content:center">Verify</button><button class="b g" data-a="out">Sign out</button></div><p class="mute" style="margin-top:.8rem">Lost your phone? Ask the YoPaws administrator to reset two-step verification for your account.</p></div></div>`;
+const mfaEmailScreen=()=>`<div class="login"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h1>📧 Check your email</h1><div class="card">
+  ${S.otpErr?`<div class="notice" role="alert">${esc(S.otpErr)}</div>`:`<p>${S.otpSentAt?`We’ve sent a sign-in code to <b>${esc(maskEmail(S.session.user.email))}</b>. Enter it below to finish signing in.`:'Sending your code…'}</p>`}
+  <input id="otpc" class="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" aria-label="Code from your email">
+  <div class="row" style="margin-top:1rem"><button class="b" data-a="otpverify" style="flex:1;justify-content:center">Verify</button><button class="b g" data-a="otpsend">Send a new code</button></div>
+  <p class="mute" style="margin-top:.8rem">Can’t find it? Check your spam folder. The email may contain a sign-in link instead of a code; opening that link in this browser also works.</p>
+  <p><button class="b g sm" data-a="out">Sign out</button></p></div></div>`;
+const mfaVerifyScreen=()=>`<div class="login"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h1>🔐 Two-step verification</h1><div class="card"><p>${S.vfactor&&S.vfactor.factor_type==='phone'?`We’ve texted a code to <b>${esc(maskPhone(S.vfactor.phone))}</b>. Enter it below.`:'Open your authenticator app and enter the 6-digit code for <b>YoPaws</b>.'}</p><input id="mfac" class="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><div class="row" style="margin-top:1rem"><button class="b" data-a="mfaverify" style="flex:1;justify-content:center">Verify</button><button class="b g" data-a="out">Sign out</button></div><p class="mute" style="margin-top:.8rem">Lost your phone? Ask the YoPaws administrator to reset two-step verification for your account.</p></div></div>`;
 const mfaEnrolScreen=()=>`<div class="login" style="max-width:520px"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h1>🔐 Secure your account</h1><div class="card"><p>As ${role()==='admin'?'an administrator':'a coach'} you can see other people’s training records, so two-step verification is required. It takes about a minute.</p>${mfaEnrolBlock()}<p style="margin-top:1rem"><button class="b g sm" data-a="out">Sign out</button></p></div></div>`;
 /* ---------- screens before the app ---------- */
 function setupScreen(){return `<div class="login"><div class="brand" style="font-size:2rem">🐾 YoPaws</div><h1>Setup needed</h1><div class="card"><p>This app is not connected to a database yet.</p><ol><li>Create a Supabase project and run <b>supabase/schema.sql</b> in its SQL Editor.</li><li>Open <b>config.js</b> and paste in your project URL and anon key.</li><li>Reload this page.</li></ol><p class="mute">Full steps are in README.md.</p></div></div>`}
@@ -526,6 +562,7 @@ function render(){
   if(!S.session){a.innerHTML=authScreen();return}
   if(S.recovery){a.innerHTML=recoveryScreen();return}
   if(S.mfaGate==='verify'){a.innerHTML=mfaVerifyScreen();setTimeout(()=>{const x=$('#mfac');if(x)x.focus()},0);return}
+  if(S.mfaGate==='email'){a.innerHTML=mfaEmailScreen();setTimeout(()=>{const x=$('#otpc');if(x)x.focus()},0);return}
   if(S.err||!S.me){a.innerHTML=errorScreen();return}
   if(!S.me.consent_at){a.innerHTML=consentScreen();return}
   if(S.mfaGate==='enrol'){a.innerHTML=mfaEnrolScreen();return}
@@ -602,7 +639,7 @@ document.addEventListener('click',async e=>{
     else if(d.a==='zoom'){if(t.getAttribute('src'))openLB(t)}
     else if(d.a==='lbx')closeLB();else if(d.a==='lbn'){LB.i=(LB.i+1)%LB.list.length;showLB()}else if(d.a==='lbp'){LB.i=(LB.i-1+LB.list.length)%LB.list.length;showLB()}
     else if(d.a==='he'){S.he=d.e;render()}
-    else if(d.a==='out'){await sb.auth.signOut();S.session=null;S.me=null;S.v='home';render()}
+    else if(d.a==='out'){await sb.auth.signOut();S.session=null;S.me=null;S.v='home';S.mfaGate=null;S.otpSentAt=0;S.otpErr='';S.enrol=null;S.penrol=null;S.vfactor=null;S.vchal=null;render()}
     else if(d.a==='retry'){S.err='';await boot()}
     else if(d.a==='forgot'){const em=$('#ae').value.trim();if(!em){toast('Enter your email first.',true);return}const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:authRedirect()});if(r.error)throw r.error;S.notice='If that email has an account, a reset link is on its way.';render()}
     else if(d.a==='oauth'){const r=await sb.auth.signInWithOAuth({provider:d.p,options:{redirectTo:authRedirect()}});if(r.error)throw r.error}
@@ -620,12 +657,26 @@ document.addEventListener('click',async e=>{
     else if(d.a==='mfacancel'){if(S.enrol){try{await sb.auth.mfa.unenroll({factorId:S.enrol.id})}catch(e){}}S.enrol=null;render()}
     else if(d.a==='mfaconfirm'){const code=($('#mfae').value||'').replace(/\D/g,'');if(code.length!==6){toast('Enter the 6-digit code from your app.',true);return}
       const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:S.enrol.id});if(e1)throw e1;const {error:e2}=await sb.auth.mfa.verify({factorId:S.enrol.id,challengeId:c.id,code});if(e2){toast('That code didn’t match. Check the time on your phone and try the newest code.',true);return}
-      S.enrol=null;await mfaRefresh();S.mfaGate=null;toast('🔐 Two-step verification is on');celebrate();render()}
+      const newId=S.enrol.id;S.enrol=null;await mfaRefresh();for(const f of (S.factors||[]))if(f.id!==newId){try{await sb.auth.mfa.unenroll({factorId:f.id})}catch(e){}}await mfaRefresh();S.mfaGate=null;toast('📱 Authenticator app is on');celebrate();render()}
     else if(d.a==='mfaverify'){const code=($('#mfac').value||'').replace(/\D/g,'');if(code.length!==6){toast('Enter the 6-digit code from your app.',true);return}
-      const {data:l,error:le}=await sb.auth.mfa.listFactors();if(le)throw le;const f=((l&&l.totp)||[])[0];if(!f){S.mfaGate=null;boot();return}
-      const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:f.id});if(e1)throw e1;const {error:e2}=await sb.auth.mfa.verify({factorId:f.id,challengeId:c.id,code});if(e2){toast('That code didn’t match. Try the newest code in your app.',true);$('#mfac').select();return}
-      S.mfaGate=null;toast('✅ Verified')}
-    else if(d.a==='mfaoff'){if(MFA_REQUIRED.includes(role()))return;if(!sure('mfaoff'))return;for(const f of S.factors||[])await sb.auth.mfa.unenroll({factorId:f.id});await sb.auth.refreshSession();await mfaRefresh();toast('Two-step verification is off');render()}
+      const f=S.vfactor;if(!f){S.mfaGate=null;boot();return}
+      let cid=f.factor_type==='phone'?S.vchal:null;if(!cid){const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:f.id});if(e1)throw e1;cid=c.id}
+      const {error:e2}=await sb.auth.mfa.verify({factorId:f.id,challengeId:cid,code});if(e2){toast('That code didn’t match. Try the newest code in your app.',true);$('#mfac').select();return}
+      S.mfaGate=null;S.vchal=null;toast('✅ Verified')}
+    else if(d.a==='mfaoff'){if(!sure('mfaoff'))return;for(const f of S.factors||[])await sb.auth.mfa.unenroll({factorId:f.id});await sb.auth.refreshSession();await mfaRefresh();toast('📧 You’ll now get sign-in codes by email');render()}
+    else if(d.a==='otpsend'){await sendEmailCode(true)}
+    else if(d.a==='smsstart'){if(!SMS_ON())return;const phone=($('#smsn').value||'').replace(/[^\d+]/g,'');if(!/^\+\d{8,15}$/.test(phone)){toast('Enter your mobile with country code, e.g. +61412345678.',true);return}
+      const {data,error}=await sb.auth.mfa.enroll({factorType:'phone',phone,friendlyName:'YoPaws phone '+Date.now()});if(error)throw error;
+      const {data:c,error:e1}=await sb.auth.mfa.challenge({factorId:data.id});if(e1)throw e1;S.penrol={id:data.id,challengeId:c.id,phone};render()}
+    else if(d.a==='smscancel'){if(S.penrol){try{await sb.auth.mfa.unenroll({factorId:S.penrol.id})}catch(e){}}S.penrol=null;render()}
+    else if(d.a==='smsconfirm'){const code=($('#smsc').value||'').replace(/\D/g,'');if(code.length<6){toast('Enter the code from the text message.',true);return}
+      const {error}=await sb.auth.mfa.verify({factorId:S.penrol.id,challengeId:S.penrol.challengeId,code});if(error){toast('That code didn’t match. Try again.',true);return}
+      for(const f of (S.factors||[]))if(f.id!==S.penrol.id){try{await sb.auth.mfa.unenroll({factorId:f.id})}catch(e){}}
+      S.penrol=null;await mfaRefresh();toast('💬 Text-message codes are on');render()}
+    else if(d.a==='otpverify'){const code=($('#otpc').value||'').replace(/\D/g,'');if(code.length<6){toast('Enter the code from your email.',true);return}
+      const email=S.session.user.email;const {data,error}=await sb.auth.verifyOtp({email,token:code,type:'email'});
+      if(error){toast(/expired/i.test(error.message||'')?'That code has expired. Press “Send a new code”.':'That code didn’t match. Check the newest email and try again.',true);$('#otpc').select();return}
+      S.session=data.session||S.session;S.otpSentAt=0;S.mfaGate=null;toast('✅ Verified');boot()}
     else if(d.a==='setpw'){const p=$('#np').value;if(p.length<8){toast('Password must be at least 8 characters.',true);return}const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;$('#np').value='';toast('Password changed')}
     else if(d.a==='export')await exportData();
     else if(d.a==='delete'){if(sure('del')){await deleteMyData();await reload();toast('Your training data was deleted')}}
@@ -664,7 +715,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('input',e=>{if(['fd','fm','fe','fo'].includes(e.target.id))chk();else if(e.target.id==='hs'){S.hq=e.target.value;const c=e.target.selectionStart;render();const x=$('#hs');if(x){x.focus();x.setSelectionRange(c,c)}}});
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')closeLB()});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target&&e.target.id;const b=id==='mfac'?document.querySelector('[data-a="mfaverify"]'):id==='mfae'?document.querySelector('[data-a="mfaconfirm"]'):null;if(b){e.preventDefault();b.click()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target&&e.target.id;const b=id==='smsc'?document.querySelector('[data-a="smsconfirm"]'):id==='mfac'?document.querySelector('[data-a="mfaverify"]'):id==='otpc'?document.querySelector('[data-a="otpverify"]'):id==='mfae'?document.querySelector('[data-a="mfaconfirm"]'):null;if(b){e.preventDefault();b.click()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='zoom')e.target.click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.session&&S.me&&S.v!=='newlog'&&!S.busy&&Date.now()-S.loadedAt>60000&&!(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)))reload()});
 
