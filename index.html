@@ -386,8 +386,8 @@ const PAW='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#F6E6C3"><ellips
 const DOGART='<svg class="dogart" viewBox="0 0 200 200" role="img" aria-label="Illustration of a friendly assistance dog"><circle cx="100" cy="100" r="96" fill="rgba(255,255,255,.10)"/><path d="M50 60c-15 6-23 40-14 62 6 14 23 6 27-8l6-41c2-10-9-17-19-13z" fill="#B8792A"/><path d="M150 60c15 6 23 40 14 62-6 14-23 6-27-8l-6-41c-2-10 9-17 19-13z" fill="#B8792A"/><ellipse cx="100" cy="98" rx="46" ry="50" fill="#E9B85C"/><ellipse cx="100" cy="124" rx="27" ry="21" fill="#F7E6C4"/><circle cx="82" cy="92" r="6.5" fill="#1E2B24"/><circle cx="118" cy="92" r="6.5" fill="#1E2B24"/><circle cx="84" cy="90" r="2.2" fill="#fff"/><circle cx="120" cy="90" r="2.2" fill="#fff"/><ellipse cx="100" cy="113" rx="9.5" ry="7" fill="#1E2B24"/><path d="M100 120v7M100 127c-5 5-12 4-14 0M100 127c5 5 12 4 14 0" stroke="#1E2B24" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="66" y="146" width="68" height="10" rx="5" fill="#2F4A3E"/><circle cx="100" cy="161" r="7" fill="#D9A441"/></svg>';
 const px=(id,w=1200)=>`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 /* Free stock photos from Pexels (pexels.com/license): real dogs used for banners and placeholders */
-const PIC={walk:'4969859',golden:'2803294',lab:'12198963',lab2:'13385218',golden2:'7512244',harness:'5002429',labstick:'15265074',labs:'15265097',beagle:'16314881',shepherd:'6682101',goldgrass:'21852974',labrest:'32705911'};
-const STAGE_PIC=[PIC.golden,PIC.lab,PIC.harness,PIC.labstick,PIC.lab2];
+const PIC={golden:'2803294',lab:'12198963',lab2:'13385218',golden2:'7512244',labstick:'15265074',labs:'15265097',beagle:'16314881',shepherd:'6682101',goldgrass:'21852974',labrest:'32705911'};
+const STAGE_PIC=[PIC.golden,PIC.lab,PIC.beagle,PIC.labstick,PIC.lab2];
 const DOG_POOL=[PIC.lab,PIC.golden2,PIC.labstick,PIC.goldgrass,PIC.beagle,PIC.labrest,PIC.lab2,PIC.shepherd];
 const poolPic=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return DOG_POOL[h%DOG_POOL.length]};
 const bg=(id,w)=>`--img:url('${px(id,w)}')`;
@@ -664,7 +664,7 @@ const mfaEnrolScreen=()=>`<div class="login" style="max-width:520px"><div class=
 function setupScreen(){return `<div class="login"><div class="brand" style="font-size:2rem">🐾 YoPaws</div><h1>Setup needed</h1><div class="card"><p>This app is not connected to a database yet.</p><ol><li>Create a Supabase project and run <b>supabase/schema.sql</b> in its SQL Editor.</li><li>Open <b>config.js</b> and paste in your project URL and anon key.</li><li>Reload this page.</li></ol><p class="mute">Full steps are in README.md.</p></div></div>`}
 function authScreen(){
   const up=S.tab==='up';
-  return `<div class="auth"><section class="art" style="${bg(PIC.walk,1600)}"><div class="mosaic" aria-hidden="true"><div style="${bg(PIC.lab,300)}"></div><div style="${bg(PIC.golden2,300)}"></div><div style="${bg(PIC.harness,300)}"></div></div><h1>Every session counts on the road to certification.</h1><p>YoPaws Training helps assistance-dog handlers, coaches and administrators work together, from first bond to final assessment.</p>
+  return `<div class="auth"><section class="art" style="${bg(PIC.labs,1600)}"><div class="mosaic" aria-hidden="true"><div style="${bg(PIC.lab,300)}"></div><div style="${bg(PIC.golden2,300)}"></div><div style="${bg(PIC.goldgrass,300)}"></div></div><h1>Every session counts on the road to certification.</h1><p>YoPaws Training helps assistance-dog handlers, coaches and administrators work together, from first bond to final assessment.</p>
   <div class="feat"><div>📝 <span>Log training in seconds, with photos, voice memos and video</span></div><div>📈 <span>See progress through five clear stages</span></div><div>💬 <span>Get personal feedback from your coach</span></div><div>🔒 <span>Private by design: only you and your coach see your logs</span></div></div><div class="credit">Photos: <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a></div></section>
   <section class="side"><div class="login" style="margin:0"><div class="brand"><span class="logo">${PAW}</span>YoPaws</div><h2 style="font-size:1.6rem">${up?'Create your account':'Welcome back'}</h2><p class="mute">${up?'It takes less than a minute.':'Sign in to continue your training.'}</p>
   ${S.notice?`<div class="notice" role="status">${esc(S.notice)}</div>`:''}
@@ -681,13 +681,13 @@ const consentScreen=()=>`<div class="login"><div class="brand"><span class="logo
 const addDogScreen=()=>`<div class="login"><div class="welcome-pic" style="${bg(PIC.golden,900)}"></div><h1 style="text-align:center">Add your assistance dog</h1><p class="mute" style="text-align:center">Tell us about your dog to set up your five-stage training program.</p><form class="card" id="dogform" novalidate><label class="f" for="ndn">Dog’s name</label><input id="ndn" maxlength="40"><label class="f" for="ndb">Breed</label><input id="ndb" maxlength="60"><label class="f" for="nda">Age (e.g. 2 years)</label><input id="nda" maxlength="30"><button class="b" type="submit" style="margin-top:.8rem">Continue</button></form><button class="b g" data-a="out">Sign out</button></div>`;
 
 /* ---------- render ---------- */
-const ROLE_BG={client:[PIC.golden,PIC.goldgrass,PIC.lab],coach:[PIC.labs,PIC.walk,PIC.labrest],admin:[PIC.shepherd,PIC.harness,PIC.lab2]};
+const ROLE_BG={client:[PIC.golden,PIC.goldgrass,PIC.lab],coach:[PIC.labs,PIC.golden2,PIC.labrest],admin:[PIC.shepherd,PIC.beagle,PIC.lab2]};
 function roleBg(r){const b=document.body;if(!r||!ROLE_BG[r]){b.removeAttribute('data-role');b.classList.remove('has-bg');return}
   if(b.dataset.role===r&&b.classList.contains('has-bg'))return;b.dataset.role=r;b.classList.add('has-bg');
   const ls=document.querySelectorAll('#bgfx i');ROLE_BG[r].forEach((id,k)=>{if(ls[k])ls[k].style.setProperty('--img',`url('${px(id,1600)}')`)})}
 function navPic(){const r=role(),d=r==='client'?myDogs()[0]:null;
   const cap=d?`🐾 ${esc(d.name)}`:r==='coach'?'🐾 Every session counts':r==='admin'?'🐾 Supporting every team':'🐾 YoPaws';
-  const stock={client:PIC.goldgrass,coach:PIC.lab,admin:PIC.harness}[r]||PIC.lab;
+  const stock={client:PIC.goldgrass,coach:PIC.lab,admin:PIC.shepherd}[r]||PIC.lab;
   return `<div class="nav-pic hide" style="${bg(stock,500)}">${d&&d.photo_path?`<img data-sp="${esc(d.photo_path)}" alt="">`:''}<span>${cap}</span></div>`}
 function render(){renderView();roleBg(document.querySelector('#app > nav')?role():null)}
 function renderView(){
